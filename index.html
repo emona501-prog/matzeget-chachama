@@ -96,6 +96,11 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 #busy b{display:block;width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#busy b{animation:none}}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:45;display:none;place-items:center;padding:16px}
+#dlg .box{background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.5);border-radius:var(--r);padding:22px;max-width:380px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 40px rgba(99,102,241,.6),0 6px 0 #080920}
+#dlg p{margin:0;font-size:18px;font-weight:600}
+#dlg .row{display:flex;gap:10px}
+#dlg .row .btn{flex:1}
 #player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
 #player .scr{flex:1;min-height:0;display:grid;place-items:center;position:relative}
 #player canvas{max-width:100%;max-height:100%;display:block;transition:opacity .3s}
@@ -272,6 +277,7 @@ body.typing .bar{display:none}
     <button id="plPrev">הקודם</button><span id="plCount"></span><button id="plNext">הבא</button><button id="plPause" hidden>השהיה</button>
   </div>
 </div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTx"><div class="box"><p id="dlgTx"></p><div class="row"><button class="btn primary" id="dlgYes"></button><button class="btn" id="dlgNo"></button></div></div></div>
 <div id="busy"><div><b></b><span id="busyTx"></span></div></div>
 <div id="upd" hidden><span>יש גרסה חדשה של האפליקציה</span><button id="updGo">עדכון עכשיו</button></div>
 <div id="toast" role="status"></div>
@@ -279,7 +285,7 @@ body.typing .bar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.5.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.6.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -304,6 +310,11 @@ let toastT;
 function toast(m, ms = 4200){ const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
 function busy(m){ $('#busyTx').textContent = m; $('#busy').style.display = 'grid'; }
 function idle(){ $('#busy').style.display = 'none'; }
+function ask(msg, yes, no){   /* חלון שאלה: מחזיר true אם נלחץ הכפתור הראשי */
+  return new Promise(res => { $('#dlgTx').textContent = msg; $('#dlgYes').textContent = yes; $('#dlgNo').textContent = no;
+    const d = $('#dlg'); d.style.display = 'grid'; const done = v => { d.style.display = 'none'; res(v); };
+    $('#dlgYes').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); $('#dlgYes').focus(); });
+}
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /* ---------- שמירת קובץ ---------- */
@@ -438,6 +449,11 @@ async function makeItem(p, sample){
 }
 async function addToDeck(files){
   if(!files.length) return;
+  let autoPlay = false;
+  if(+st.auto && files.some(f => kindOf(f) === 'pdf')){   /* PDF + מעבר אוטומטי: שואלים לפני ההמרה לתמונות */
+    if(await ask('בחרתם מעבר אוטומטי בין שקפים. כדי שזה יעבוד עם קובץ PDF, צריך להמיר את העמודים שלו לתמונות. להמיר עכשיו וליצור את המצגת?', 'כן, להמיר', 'לא')) autoPlay = true;
+    else { files = files.filter(f => kindOf(f) !== 'pdf'); toast('קובצי ה-PDF לא נוספו למצגת.'); if(!files.length) return; }
+  }
   try {
     const { pics, failed } = await expand(files, { max: 2400, mime: 'image/jpeg', q: 0.9 }, 'קורא קובץ');
     if(pics.length){
@@ -447,6 +463,7 @@ async function addToDeck(files){
       toast(pics.length === 1 ? 'נוספה תמונה אחת' : `נוספו ${pics.length} תמונות`);
     }
     reportFailed(failed);
+    if(autoPlay && pics.length){ idle(); cur = 0; startPlay(); }
   } catch(e){ toast(e.message || 'משהו השתבש בקריאת הקבצים'); }
   finally { idle(); }
 }
@@ -690,6 +707,7 @@ async function exportPptx(){
 }
 async function exportDeckPdf(){
   const S = buildSlides(); if(!S.length) return;
+  if(+st.auto && await ask('בקובץ PDF אין מעבר אוטומטי בין שקפים. ליצור במקום זה מצגת PowerPoint, שבה המעבר האוטומטי עובד?', 'כן, PowerPoint', 'לא, PDF')) return exportPptx();
   try {
     busy('טוען את מנוע ה-PDF'); await lib('jspdf'); await document.fonts.ready;
     const W = 1920, H = Math.round(W / ratioNum()), pw = 960, ph = pw * H / W, c = document.createElement('canvas');
@@ -731,8 +749,9 @@ function backUI(){ if($('#player').style.display === 'flex') plHide(); else if(t
 addEventListener('popstate', backUI);
 function plHide(){ clearTimeout(plT); $('#player').style.display = 'none'; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 const plClose = goBack;
-$('#play').onclick = () => { slides = buildSlides(); if(!slides.length) return; pi = cur; const p = $('#player'); p.style.display = 'flex'; pushNav('player');
-  try { const q = p.requestFullscreen && p.requestFullscreen(); q && q.catch(() => {}); } catch(e){} plPaused = false; setTimeout(() => { plDraw(); plSched(); }, 50); };
+function startPlay(){ slides = buildSlides(); if(!slides.length) return; pi = cur; const p = $('#player'); p.style.display = 'flex'; pushNav('player');
+  try { const q = p.requestFullscreen && p.requestFullscreen(); q && q.catch(() => {}); } catch(e){} plPaused = false; setTimeout(() => { plDraw(); plSched(); }, 50); }
+$('#play').onclick = startPlay;
 $('#plPause').onclick = () => { plPaused = !plPaused; plSched(); };
 $('#plNext').onclick = () => plGo(1); $('#plPrev').onclick = () => plGo(-1); $('#plClose').onclick = plClose;
 let tx0 = null;

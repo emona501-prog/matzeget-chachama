@@ -142,6 +142,15 @@ body.typing .bar{display:none}
 .proj .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700;line-height:1.3}
 .proj .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .proj .x{border:0;background:transparent;font-size:18px;cursor:pointer;width:36px;height:40px;flex:none}
+.bgbox{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.bgbox .sub{font-size:14px;color:var(--muted);font-weight:700}
+.chip.sw{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:var(--sw)!important;box-shadow:0 3px 0 #0a0b26,inset 0 1px 0 rgba(255,255,255,.3)}
+.chip.sw[aria-pressed="true"]{border:3px solid #fff;box-shadow:0 0 0 3px #22d3ee,0 0 16px rgba(34,211,238,.8)}
+.chip.tx{flex-direction:column;gap:4px;padding:6px;border-radius:14px;min-height:0}
+.chip.tx canvas{width:76px;height:50px;border-radius:8px;display:block}
+.pick{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}
+.pick input{width:52px;height:38px;border:0;padding:0;background:none;cursor:pointer}
+#bgThumb{width:90px;height:60px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -220,6 +229,25 @@ body.typing .bar{display:none}
         <div class="field"><label for="title">כותרת המצגת</label><input id="title" value="המצגת שלי" placeholder="בלי כותרת לא יהיה שקף פתיחה"></div>
         <div class="field"><label for="sub">שורת משנה</label><input id="sub" placeholder="לדוגמה: תאריך או שם האירוע"></div>
         <div><span class="lbl">ערכת צבעים</span><div class="chips" id="themes"></div></div>
+        <div><span class="lbl">רקע השקף</span>
+          <div class="chips" id="bgs">
+            <button class="chip" data-v="blur">מטושטש מהתמונה</button><button class="chip" data-v="color">צבע</button><button class="chip" data-v="tex">רקע מעוצב</button><button class="chip" data-v="img">תמונה שלי</button>
+          </div>
+          <div class="bgbox" id="bgColorBox">
+            <span class="sub">צבעים</span><div class="chips" id="bgColors"></div>
+            <span class="sub">צבעים מעוצבים</span><div class="chips" id="bgGrads"></div>
+            <label class="pick" for="bgPick">צבע אחר לבחירה <input type="color" id="bgPick" value="#3366cc"></label>
+          </div>
+          <div class="bgbox" id="bgTexBox">
+            <span class="sub">סגנון</span><div class="chips" id="bgTexs"></div>
+            <span class="sub">צבעים</span><div class="chips" id="bgPals"></div>
+          </div>
+          <div class="bgbox" id="bgImgBox">
+            <div class="head"><img id="bgThumb" alt="" hidden><button class="btn small" id="bgPickImg">בחירת תמונה מהגלריה</button></div>
+            <input type="file" id="bgFile" accept="image/*,.heic,.heif" hidden>
+          </div>
+          <p class="hint" id="bgHint"></p>
+        </div>
         <div><span class="lbl">סידור התמונות</span>
           <div class="chips" id="layouts">
             <button class="chip" data-v="auto">חכם</button>
@@ -348,7 +376,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.12.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.13.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -496,7 +524,7 @@ const FONTS = {
   amatic:    { name: 'כתב יד',  css: '"Gveret Levin"',     w: 400, face: 'Gveret Levin', scale: 1.15 }
 };
 const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };
-const st = { theme: 'night', layout: 'auto', ratio: 'auto', auto: '0', trans: 'fade', per: 'auto', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
+const st = { theme: 'night', layout: 'auto', ratio: 'auto', auto: '0', trans: 'fade', per: 'auto', bg: 'blur', bgColor: '#FFFFFF', bgTex: 'wash', bgPal: 'navy', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
 let items = [], cur = 0, uid = 0;
 
 async function makeItem(p, sample){
@@ -525,25 +553,101 @@ async function addToDeck(files){
   finally { idle(); }
 }
 
+/* ---------- רקעי שקף: צבע, צבע מעוצב, רקע מעוצב (מ"אלבום חכם") ותמונה מהגלריה ---------- */
+const COLORS = [['#FFFFFF','לבן'],['#F5EFE6','שמנת'],['#E5E7EB','אפור בהיר'],['#F6D5DA','ורוד עדין'],['#BFE3F5','תכלת'],['#C9A24A','זהב'],['#3F5A3A','ירוק זית'],['#5B1A2E','בורדו'],['#4C1D95','סגול'],['#0F1B3D','כחול כהה'],['#374151','אפור כהה'],['#000000','שחור']];
+const GRADS = { sunset: ['שקיעה', ['#FF9A8B', '#FF6A88', '#FF99AC']], sea: ['ים', ['#2193B0', '#6DD5ED']], peach: ['אפרסק', ['#FFECD2', '#FCB69F']], candy: ['סוכריה', ['#FBC2EB', '#A6C1EE']],
+  lav: ['לבנדר', ['#E0C3FC', '#8EC5FC']], gold: ['זהב', ['#F7E7B4', '#D4AF37', '#8C6B1F']], forest: ['יער', ['#134E5E', '#71B280']], fire: ['אש', ['#F12711', '#F5AF19']],
+  night: ['לילה', ['#0F2027', '#203A43', '#2C5364']], royal: ['מלכותי', ['#141E30', '#243B55']], aurora: ['זוהר', ['#22D3EE', '#6366F1', '#D946EF']] };
+const PALS = {
+  navy:  { n: 'כחול וזהב',  base: '#F3EEE4', c1: '#D9CDB5', c2: '#1F2A44', acc: '#C2A15B', line: '#1F2A44' },
+  navyD: { n: 'כחול לילה',  base: '#1C2438', c1: '#2B3653', c2: '#C2A15B', acc: '#D8BE7E', line: '#E9E2D2', dark: true },
+  sage:  { n: 'מרווה',      base: '#F4F1EA', c1: '#C9D3C1', c2: '#8FA38A', acc: '#B7975A', line: '#4A5A46' },
+  blush: { n: 'ורוד עדין',  base: '#FBF3F0', c1: '#F2D4CF', c2: '#E3AFA7', acc: '#C9A46A', line: '#8C5A55' },
+  sky:   { n: 'תכלת',       base: '#F1F6FA', c1: '#CFE1EE', c2: '#9DBFD8', acc: '#C9A46A', line: '#3D5A73' },
+  wine:  { n: 'יין וזהב',   base: '#2A0F1C', c1: '#4A1A30', c2: '#C9A24A', acc: '#E0C27A', line: '#F3E6D8', dark: true },
+  pastel:{ n: 'צבעוני',     base: '#FFFBF5', c1: '#FFD6A5', c2: '#A0D8EF', acc: '#F4A6C1', line: '#4B4B6B', multi: ['#FFADAD', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', '#A0C4FF', '#BDB2FF', '#FFC6FF'] }
+};
+const TEXS = { wash: 'צבעי מים', marble: 'שיש', linen: 'פשתן', bokeh: 'בוקה', gold: 'מסגרת זהב', mesh: 'משיכות צבע', dots: 'קונפטי', stripes: 'פסים', cork: 'לוח שעם' };
+const hexA = (c, a) => { const n = parseInt(c.slice(1, 7), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+const lum = c => { const n = parseInt(c.slice(1, 7), 16); return (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+function rng(a){ return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function drawTex(x, W, H, t, P){
+  const rnd = rng(7), m = Math.min(W, H), u = m / 200;
+  x.fillStyle = P.base; x.fillRect(0, 0, W, H);
+  const blob = (cx, cy, r, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, hexA(col, a)); g.addColorStop(.6, hexA(col, a * .45)); g.addColorStop(1, hexA(col, 0)); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
+  if(t === 'wash') for(let i = 0; i < 46; i++){ const r = m * (.07 + rnd() * .3), col = [P.c1, P.c2, P.acc][i % 3 === 2 && rnd() < .5 ? 2 : i % 2], cx = rnd() * W, cy = rnd() * H;
+    blob(cx, cy, r, col, .07 + rnd() * .12);
+    if(rnd() < .25){ x.strokeStyle = hexA(col, .05); x.lineWidth = (.4 + rnd() * .8) * u; x.beginPath(); x.arc(cx, cy, r * (.45 + rnd() * .2), 0, 7); x.stroke(); } }
+  if(t === 'mesh') for(let i = 0; i < 6; i++) blob(rnd() * W, rnd() * H, m * (.5 + rnd() * .5), [P.c1, P.c2, P.acc][i % 3], P.dark ? .35 : .45);
+  if(t === 'marble'){
+    for(let i = 0; i < 14; i++) blob(rnd() * W, rnd() * H, m * (.2 + rnd() * .35), P.c1, .18);
+    for(let v = 0; v < 7; v++){ let cx = rnd() * W, cy = -10 * u, ang = Math.PI / 2 + (rnd() - .5) * 1.1, da = 0; const pts = [[cx, cy]];
+      while(cy < H + 10 * u && pts.length < 900){ da = da * .9 + (rnd() - .5) * .07; ang = Math.min(Math.PI - .35, Math.max(.35, ang + da)); cx += Math.cos(ang) * 2.5 * u; cy += Math.sin(ang) * 2.5 * u; pts.push([cx, cy]); }
+      const col = v % 3 === 0 ? P.acc : P.line;
+      for(const [w, a] of [[4.5, .02], [1.4, .045], [.22, v % 3 === 0 ? .5 : .16]]){ x.strokeStyle = hexA(col, a); x.lineWidth = w * u * (.6 + rnd() * .8); x.lineJoin = 'round'; x.beginPath();
+        pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); } }
+  }
+  if(t === 'linen'){ const sp = Math.max(2, .55 * u), col = P.dark ? '#FFFFFF' : P.line;
+    for(let y = 0; y < H; y += sp){ x.fillStyle = hexA(col, .025 + rnd() * .045); x.fillRect(0, y, W, Math.max(1, .16 * u)); }
+    for(let c = 0; c < W; c += sp){ x.fillStyle = hexA(col, .02 + rnd() * .04); x.fillRect(c, 0, Math.max(1, .16 * u), H); } }
+  if(t === 'bokeh'){ const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, P.dark ? P.c1 : P.base); g.addColorStop(1, P.dark ? P.base : P.c1); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    for(let i = 0; i < 70; i++){ const r = m * (.012 + rnd() * .06), cx = rnd() * W, cy = rnd() * H, col = rnd() < .6 ? P.acc : (P.dark ? '#FFFFFF' : P.c2); blob(cx, cy, r, col, .18 + rnd() * .25);
+      if(rnd() < .4){ x.strokeStyle = hexA(col, .14); x.lineWidth = .25 * u; x.beginPath(); x.arc(cx, cy, r * .55, 0, 7); x.stroke(); } } }
+  if(t === 'dots'){ const cols = P.multi || [P.c1, P.c2, P.acc];
+    for(let i = 0; i < 260; i++){ const cx = rnd() * W, cy = rnd() * H, r = (.6 + rnd() * 1.6) * u; x.fillStyle = hexA(cols[i % cols.length], .55 + rnd() * .35);
+      if(rnd() < .5){ x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); } else { x.save(); x.translate(cx, cy); x.rotate(rnd() * Math.PI); x.fillRect(-r, -r * .35, 2 * r, .7 * r); x.restore(); } } }
+  if(t === 'stripes'){ x.save(); x.translate(W / 2, H / 2); x.rotate(-Math.PI / 4); const d = Math.hypot(W, H), wv = 7 * u;
+    x.fillStyle = hexA(P.c2, P.dark ? .1 : .08); for(let c = -d; c < d; c += wv * 2) x.fillRect(c, -d, wv, 2 * d); x.restore(); }
+  if(t === 'cork'){ x.fillStyle = '#C59B6D'; x.fillRect(0, 0, W, H); const cols = ['#A9794B', '#8F6238', '#DAB789', '#E6CBA5', '#B88A58'], N = Math.min(9000, Math.round(W * H / 230));
+    for(let i = 0; i < N; i++){ const r = (.12 + rnd() * rnd() * .75) * u * 1.4; x.fillStyle = hexA(cols[i % 5], .45 + rnd() * .45); x.beginPath(); x.ellipse(rnd() * W, rnd() * H, r, r * (.5 + rnd() * .5), rnd() * Math.PI, 0, 7); x.fill(); }
+    const g = x.createRadialGradient(W / 2, H / 2, m * .3, W / 2, H / 2, Math.hypot(W, H) / 2); g.addColorStop(0, 'rgba(70,40,10,0)'); g.addColorStop(1, 'rgba(70,40,10,.3)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  if(t === 'gold'){ const g = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2); g.addColorStop(0, P.base); g.addColorStop(1, hexA(P.c1, .95)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const i1 = m * .04, i2 = i1 + m * .01; x.strokeStyle = P.acc; x.lineWidth = Math.max(1.5, m * .004); x.strokeRect(i1, i1, W - 2 * i1, H - 2 * i1);
+    x.lineWidth = Math.max(1, m * .0016); x.strokeRect(i2, i2, W - 2 * i2, H - 2 * i2); x.fillStyle = P.acc;
+    for(const [cx, cy] of [[i1, i1], [W - i1, i1], [i1, H - i1], [W - i1, H - i1]]){ const r = m * .012; x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath(); x.fill(); } }
+}
+let bgPhoto = null;   /* { blob, img, url, dark, id } */
+const bgCustom = () => st.bg === 'color' || st.bg === 'tex' || (st.bg === 'img' && !!bgPhoto);
+function bgDark(){
+  if(st.bg === 'img') return bgPhoto ? bgPhoto.dark : true;
+  if(st.bg === 'tex') return st.bgTex === 'cork' ? false : !!(PALS[st.bgPal] || PALS.navy).dark;
+  const v = st.bgColor || '#FFFFFF', c = v.startsWith('g:') ? (GRADS[v.slice(2)] || GRADS.sea)[1] : [v];
+  return c.reduce((a, b) => a + lum(b), 0) / c.length < .55;
+}
+const bgCache = new Map();
+function paintBg(x, W, H){
+  const key = [st.bg, st.bgColor, st.bgTex, st.bgPal, bgPhoto && bgPhoto.id, W, H].join('|'); let c = bgCache.get(key);
+  if(!c){ c = document.createElement('canvas'); c.width = W; c.height = H; const y = c.getContext('2d');
+    if(st.bg === 'img' && bgPhoto){ const im = bgPhoto.img, k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; y.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+    else if(st.bg === 'tex') drawTex(y, W, H, st.bgTex, PALS[st.bgPal] || PALS.navy);
+    else { const v = st.bgColor || '#FFFFFF';
+      if(v.startsWith('g:')){ const cs = (GRADS[v.slice(2)] || GRADS.sea)[1], g = y.createLinearGradient(0, 0, W, H); cs.forEach((col, i) => g.addColorStop(i / (cs.length - 1), col)); y.fillStyle = g; }
+      else y.fillStyle = v;
+      y.fillRect(0, 0, W, H); }
+    if(bgCache.size > 8) bgCache.delete(bgCache.keys().next().value); bgCache.set(key, c); }
+  x.drawImage(c, 0, 0, W, H);
+}
+
 /* ---------- בניית השקפים (מודל אחד לתצוגה, ל-PDF ול-PowerPoint) ---------- */
 function buildSlides(){
   const T = THEMES[st.theme], S = [], title = $('#title').value.trim(), sub = $('#sub').value.trim();
   const port = it => it.w / it.h < 0.9, isLong = it => { const c = it.caption.trim(); return c.length > 70 || c.includes('\n'); };
   const kR0 = ratioNum() >= 1 ? 1 : Math.max(.5, ratioNum() * .9);
+  const custom = bgCustom(), TXT = custom ? (bgDark() ? 'FFFFFF' : '1B2733') : T.text, BG = () => custom ? { t: 'sbg' } : { t: 'bg', color: T.bg };
   if(title && items.length){
-    const els = [{ t: 'bg', color: T.bg }];
-    const onPhoto = !!items[0];
+    const els = [BG()];
+    const onPhoto = !custom && !!items[0];
     if(onPhoto) els.push({ t: 'img', item: items[0], x: 0, y: 0, w: 1, h: 1, fit: 'cover' }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: 0.55 });
-    els.push({ t: 'text', text: title, x: .08, y: .24, w: .84, h: .32, size: .12 * kR0, color: onPhoto ? 'FFFFFF' : T.text, display: true, valign: 'bottom' });
+    els.push({ t: 'text', text: title, x: .08, y: .24, w: .84, h: .32, size: .12 * kR0, color: onPhoto ? 'FFFFFF' : TXT, display: true, valign: 'bottom' });
     els.push({ t: 'rect', x: .44, y: .6, w: .12, h: .01, color: T.accent, alpha: 1 });
-    if(sub) els.push({ t: 'text', text: sub, x: .1, y: .64, w: .8, h: .12, size: .048 * kR0, color: onPhoto ? 'FFFFFF' : T.text, valign: 'top' });
+    if(sub) els.push({ t: 'text', text: sub, x: .1, y: .64, w: .8, h: .12, size: .048 * kR0, color: onPhoto ? 'FFFFFF' : TXT, valign: 'top' });
     S.push({ els });
   }
   const R = ratioNum(), tall = R < 1.1, kR = R >= 1 ? 1 : Math.max(.5, R * .9);
   const F = FONTS[st.capFont], k = SZ[st.capSize] * (F.scale || 1) * kR, pos = st.capPos, left = pos === 'left';
   const ct = (text, x, y, w, h, size, color, o) => Object.assign({ t: 'text', text, x, y, w, h, size: size * k, color, font: st.capFont }, o);
   const cp = (text, x, y, w, h, size, photo, o) => {   /* כיתוב עם הרקע שנבחר, בכל מקום שבו הוא מופיע */
-    const out = []; let color = photo ? 'FFFFFF' : T.text, shadow = false;
+    const out = []; let color = photo ? 'FFFFFF' : TXT, shadow = false;
     if(st.capStyle === 'dark'){ out.push({ t: 'rect', x: x - .012, y, w: w + .024, h, color: '000000', alpha: .62 }); color = 'FFFFFF'; }
     else if(st.capStyle === 'theme'){ out.push({ t: 'rect', x: x - .012, y, w: w + .024, h, color: photo ? T.bg : T.panel, alpha: photo ? .9 : 1 }); color = T.text; }
     else shadow = !!photo;
@@ -558,7 +662,7 @@ function buildSlides(){
     return [{ t: 'rect', x: r.dx / R + d / R, y: r.dy + d, w: r.dw / R, h: r.dh, color: '000000', alpha: .45 }, { t: 'rect', x: r.dx / R - .004 / R, y: r.dy - .004, w: r.dw / R + .008 / R, h: r.dh + .008, color: 'FFFFFF', alpha: 1 }, e]; };
   const bandY = pos === 'top' ? 0 : pos === 'middle' ? .415 : .83, top = pos === 'top';
   for(let i = 0; i < items.length; i++){
-    const it = items[i], ar = it.w / it.h, cap = it.caption.trim(), els = [{ t: 'bg', color: T.bg }];
+    const it = items[i], ar = it.w / it.h, cap = it.caption.trim(), els = [BG()];
     const per = +st.per || 0, grp = per >= 2 ? items.slice(i, i + per) : [];
     if(grp.length >= 2){   /* כמה תמונות בשקף: רשת, הראשונה מימין */
       const n = grp.length, cols = n === 4 ? 2 : tall ? 1 : n, rows = n === 4 ? 2 : tall ? n : 1, mx = .04, gx = .025, gy = .03, my = .06;
@@ -575,7 +679,7 @@ function buildSlides(){
     else if(mode === 'auto'){
       const rel = ar / R;   /* כמה צורת התמונה קרובה לצורת השקף */
       if(!tall && port(it) && st.per === 'auto' && items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) mode = 'pair';
-      else mode = (rel > .88 && rel < 1.14) ? 'full' : (port(it) && cap) ? 'split' : 'fit';
+      else mode = (rel > .88 && rel < 1.14 && !custom) ? 'full' : (port(it) && cap && !custom) ? 'split' : 'fit';   /* כשנבחר רקע, כל תמונה יושבת עליו */
     }
     const sideAsked = pos === 'right' || left;
     if(tall && (mode === 'split' || (mode === 'side' && !sideAsked))) mode = 'fit';   /* בשקף לאורך: טקסט ארוך יורד מתחת לתמונה, אלא אם ביקשו במפורש צד */
@@ -595,10 +699,10 @@ function buildSlides(){
       else els.push(...lift({ t: 'img', item: it, x: .06, y: top ? .2 : .07, w: .88, h: .71, fit: 'contain' }), ...cp(cap, .08, top ? .06 : .81, .84, .12, .05, false));
       els.push({ t: 'rect', x: .47, y: .955, w: .06, h: .008, color: T.accent, alpha: 1 });
     } else if(mode === 'fit'){   /* התמונה כולה במרכז, על רקע מטושטש של עצמה */
-      els.push({ t: 'img', item: it, x: 0, y: 0, w: 1, h: 1, fit: 'cover', blur: true }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: .42 });
+      if(!custom) els.push({ t: 'img', item: it, x: 0, y: 0, w: 1, h: 1, fit: 'cover', blur: true }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: .42 });
       if(!cap || pos === 'middle'){ els.push(...lift({ t: 'img', item: it, x: .04, y: .05, w: .92, h: .9, fit: 'contain' })); if(cap) band(els, cap, .415); }
       else { const lg = isLong(it), th = lg ? .28 : .13, ih = .9 - th - .01;
-        els.push(...lift({ t: 'img', item: it, x: .04, y: top ? .05 + th + .01 : .05, w: .92, h: ih, fit: 'contain' }), ...cp(cap, .06, top ? .04 : .96 - th, .88, th, .05, true)); }
+        els.push(...lift({ t: 'img', item: it, x: .04, y: top ? .05 + th + .01 : .05, w: .92, h: ih, fit: 'contain' }), ...cp(cap, .06, top ? .04 : .96 - th, .88, th, .05, !custom)); }
     } else if(mode === 'split'){   /* תמונה גבוהה שלמה בצד אחד, כיתוב בצד השני */
       els.push({ t: 'rect', x: .5, y: 0, w: .5, h: 1, color: T.panel, alpha: 1 }, { t: 'rect', x: .5, y: 0, w: .012, h: 1, color: T.accent, alpha: 1 },
                ...lift({ t: 'img', item: it, x: .03, y: .06, w: .44, h: .88, fit: 'contain' }),
@@ -684,6 +788,7 @@ function drawSlide(c, s, W, H){
   if(!s) return;
   for(const e of s.els){
     if(e.t === 'bg'){ ctx.fillStyle = '#' + e.color; ctx.fillRect(0, 0, W, H); }
+    else if(e.t === 'sbg') paintBg(ctx, W, H);
     else if(e.t === 'rect'){ ctx.globalAlpha = e.alpha; ctx.fillStyle = '#' + e.color; ctx.fillRect(e.x * W, e.y * H, e.w * W, e.h * H); ctx.globalAlpha = 1; }
     else if(e.t === 'img'){ const r = imgRects(e, W, H); if(e.blur){ ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(blurCanvas(e, W, H), r.dx, r.dy, r.dw, r.dh); } else ctx.drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh); }
     else drawText(ctx, e, W, H);
@@ -774,6 +879,31 @@ function bringUp(){ const el = document.activeElement; if(!isField(el)) return;
 document.addEventListener('focusin', e => { if(isField(e.target)){ document.body.classList.add('typing'); setTimeout(bringUp, 150); setTimeout(bringUp, 500); } });
 document.addEventListener('focusout', () => document.body.classList.remove('typing'));
 if(window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(bringUp, 50));
+for(const [v, n] of COLORS){ const b = document.createElement('button'); b.className = 'chip sw'; b.dataset.v = v; b.style.setProperty('--sw', v); b.setAttribute('aria-label', n); b.title = n; $('#bgColors').appendChild(b); }
+for(const [k2, [n, cs]] of Object.entries(GRADS)){ const b = document.createElement('button'); b.className = 'chip sw'; b.dataset.v = 'g:' + k2; b.style.setProperty('--sw', `linear-gradient(135deg,${cs.join(',')})`); b.setAttribute('aria-label', n); b.title = n; $('#bgGrads').appendChild(b); }
+function texThumbs(){ for(const b of $('#bgTexs').children){ const c = b.querySelector('canvas'); drawTex(c.getContext('2d'), c.width, c.height, b.dataset.v, PALS[st.bgPal] || PALS.navy); } }
+for(const [k2, n] of Object.entries(TEXS)){ const b = document.createElement('button'); b.className = 'chip tx'; b.dataset.v = k2; const c = document.createElement('canvas'); c.width = 152; c.height = 100; b.append(c, n); $('#bgTexs').appendChild(b); }
+for(const [k2, p] of Object.entries(PALS)){ const b = document.createElement('button'); b.className = 'chip'; b.dataset.v = k2; const i = document.createElement('i'); i.style.background = p.base; i.style.setProperty('--sw', p.acc); b.append(i, p.n); $('#bgPals').appendChild(b); }
+const BG_HINT = { blur: 'כל תמונה מוצגת על רקע מטושטש של עצמה.', color: 'כל תמונה מוצגת בשלמותה על הצבע שבחרתם.', tex: 'כל תמונה מוצגת בשלמותה על הרקע המעוצב.', img: 'כל תמונה מוצגת בשלמותה על התמונה שבחרתם לרקע.' };
+function updBg(){ $('#bgColorBox').hidden = st.bg !== 'color'; $('#bgTexBox').hidden = st.bg !== 'tex'; $('#bgImgBox').hidden = st.bg !== 'img';
+  $('#bgHint').textContent = st.bg === 'img' && !bgPhoto ? 'בחרו תמונה לרקע. עד אז נשאר הרקע המטושטש.' : BG_HINT[st.bg];
+  const t = $('#bgThumb'); if(bgPhoto){ t.src = bgPhoto.url; t.hidden = false; $('#bgPickImg').textContent = 'החלפת תמונת הרקע'; } else { t.hidden = true; $('#bgPickImg').textContent = 'בחירת תמונה מהגלריה'; } }
+chips($('#bgs'), 'bg', updBg); chips($('#bgColors'), 'bgColor'); chips($('#bgGrads'), 'bgColor'); chips($('#bgTexs'), 'bgTex'); chips($('#bgPals'), 'bgPal', texThumbs);
+$('#bgColors').addEventListener('click', () => chipSets.forEach(f => f())); $('#bgGrads').addEventListener('click', () => chipSets.forEach(f => f()));
+$('#bgPick').addEventListener('input', e => { st.bgColor = e.target.value; chipSets.forEach(f => f()); refresh(); });
+$('#bgs').addEventListener('click', e => { const b = e.target.closest('.chip'); if(b && b.dataset.v === 'img' && !bgPhoto) $('#bgFile').click(); });
+$('#bgPickImg').onclick = () => $('#bgFile').click();
+async function setBgPhoto(blob){
+  if(bgPhoto) URL.revokeObjectURL(bgPhoto.url);
+  if(!blob){ bgPhoto = null; return; }
+  const url = URL.createObjectURL(blob), img = new Image(); img.src = url; await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8);
+  const d = x.getImageData(0, 0, 8, 8).data; let L = 0; for(let i = 0; i < d.length; i += 4) L += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+  bgPhoto = { blob, img, url, dark: L / 64 / 255 < .55, id: 'b' + Date.now() };
+}
+$('#bgFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try { busy('טוען את תמונת הרקע'); const r = await imageFile(f, { max: 2400, mime: 'image/jpeg', q: .9 }); await setBgPhoto(r.blob); st.bg = 'img'; chipSets.forEach(fn => fn()); refresh(); }
+  catch(err){ toast('לא הצלחתי לקרוא את התמונה. נסו תמונה אחרת.'); } finally { idle(); } };
 chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio'); chips($('#autos'), 'auto'); chips($('#transs'), 'trans'); chips($('#pers'), 'per');
 chips($('#layouts'), 'layout', () => $('#layoutHint').textContent = LAYOUT_HINT[st.layout]);
 function applyBulk(){
@@ -798,12 +928,14 @@ async function exportPptx(){
     busy('טוען את מנוע ה-PowerPoint'); await lib('jszip'); await lib('pptx');
     const R = ratioNum(), Wi = R >= 1 ? 7.5 * R : 7.5, Hi = Wi / R, PW = Math.round(Wi * 144), PH = Math.round(Hi * 144);
     const p = new PptxGenJS(); p.defineLayout({ name: 'DECK', width: Wi, height: Hi }); p.layout = 'DECK'; p.rtlMode = true; p.title = deckName();
-    const c = document.createElement('canvas');
+    const c = document.createElement('canvas'); let sbgData = null;
     for(let i = 0; i < S.length; i++){
       busy(`בונה שקף ${i + 1} מתוך ${S.length}`); await tick();
       const sl = p.addSlide();
       for(const e of S[i].els){
         if(e.t === 'bg') sl.background = { color: e.color };
+        else if(e.t === 'sbg'){ if(!sbgData){ const b = document.createElement('canvas'); b.width = PW; b.height = PH; paintBg(b.getContext('2d'), PW, PH); sbgData = b.toDataURL('image/jpeg', .9); }
+          sl.addImage({ data: sbgData, x: 0, y: 0, w: Wi, h: Hi }); }
         else if(e.t === 'rect') sl.addShape('rect', { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fill: { color: e.color, transparency: Math.round((1 - e.alpha) * 100) }, line: { color: e.color, width: 0, transparency: 100 } });
         else if(e.t === 'img'){
           const r = imgRects(e, PW, PH), k = Math.min(1, r.sw / r.dw);
@@ -1038,7 +1170,7 @@ async function dbTx(mode, fn){ const db = await DB; if(!db) throw new Error('nod
     tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); }
 let projId = null, lastSig = '';
 const realItems = () => items.filter(i => !i.sample);
-const sig = () => JSON.stringify([st, $('#title').value, $('#sub').value, realItems().map(i => [i.id, i.caption])]);
+const sig = () => JSON.stringify([st, bgPhoto && bgPhoto.id, $('#title').value, $('#sub').value, realItems().map(i => [i.id, i.caption])]);
 const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
 async function saveProj(silent){
   const real = realItems();
@@ -1048,7 +1180,7 @@ async function saveProj(silent){
   const c = document.createElement('canvas'); c.width = 160; c.height = 120;
   const f = real[0], k = Math.max(160 / f.w, 120 / f.h); c.getContext('2d').drawImage(f.img, (160 - f.w * k) / 2, (120 - f.h * k) / 2, f.w * k, f.h * k);
   const meta = { id: projId, name: $('#title').value.trim() || 'בלי כותרת', updated: Date.now(), count: real.length, thumb: c.toDataURL('image/jpeg', .6) };
-  const data = { id: projId, st: { ...st }, title: $('#title').value, sub: $('#sub').value, items: real.map(i => ({ blob: i.blob, caption: i.caption })) };
+  const data = { id: projId, st: { ...st }, title: $('#title').value, sub: $('#sub').value, items: real.map(i => ({ blob: i.blob, caption: i.caption })), bgBlob: bgPhoto ? bgPhoto.blob : null };
   try { await dbTx('readwrite', (m, d) => { m.put(meta); d.put(data); }); lastSig = sg; lsSet('lastProj', projId);
     if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     renderProj(); if(!silent) toast('הפרויקט נשמר.'); }
@@ -1058,7 +1190,7 @@ function clearDeck(){ items.forEach(i => URL.revokeObjectURL(i.url)); items = []
 async function openProj(id){
   try {
     const d = await dbTx('readonly', (m, dd) => dd.get(id)); if(!d){ lsSet('lastProj', null); return; }
-    busy('פותח את הפרויקט'); clearDeck(); Object.assign(st, d.st); $('#title').value = d.title; $('#sub').value = d.sub;
+    busy('פותח את הפרויקט'); clearDeck(); Object.assign(st, d.st); await setBgPhoto(d.bgBlob || null); $('#title').value = d.title; $('#sub').value = d.sub;
     for(const it of d.items) items.push(await makeItem(it));
     projId = id; lsSet('lastProj', id); chipSets.forEach(f => f()); renderGrid(); lastSig = sig(); refresh(); renderProj();
   } catch(e){ console.warn(e); toast('פתיחת הפרויקט נכשלה.'); } finally { idle(); }

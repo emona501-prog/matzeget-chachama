@@ -23,7 +23,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:radial-gradient(900px 600px at 100% -5%,rgba(168,85,247,.38),transparent 60%),radial-gradient(800px 600px at -10% 30%,rgba(34,211,238,.26),transparent 60%),radial-gradient(900px 700px at 60% 110%,rgba(236,72,153,.22),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.5;padding-bottom:96px}
+body{background:radial-gradient(900px 600px at 100% -5%,rgba(168,85,247,.38),transparent 60%),radial-gradient(800px 600px at -10% 30%,rgba(34,211,238,.26),transparent 60%),radial-gradient(900px 700px at 60% 110%,rgba(236,72,153,.22),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.5;padding-bottom:88px}
 button,input,select{font:inherit;color:inherit}
 h1,h2{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:balance}
 h1{font-size:28px;background:linear-gradient(90deg,#67e8f9,#a5b4fc 45%,#f0abfc 75%,#ffd76a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px rgba(99,102,241,.55))}
@@ -79,10 +79,6 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 .stage canvas{display:block;max-width:100%;max-height:44vh;width:auto;height:auto}
 .nav{display:flex;align-items:center;justify-content:center;gap:12px}
 .nav span{min-width:110px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
-.bar{position:fixed;inset:auto 0 0 0;background:rgba(12,13,40,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(150,160,255,.45);box-shadow:0 -10px 30px -10px rgba(99,102,241,.6);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
-.bar .in{max-width:1120px;margin:0 auto;display:flex;gap:8px}
-.bar .btn{flex:1;padding:12px 8px}
-.bar .btn.primary{flex:2}
 .files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .files li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#0c0d28;box-shadow:0 3px 0 #06071a;touch-action:pan-y}
 .files .kind{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--accent);color:var(--accent-ink)}
@@ -90,8 +86,9 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 .files .kind.other{background:var(--muted);color:var(--bg)}
 .files .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
 .files button{border:0;background:transparent;font-size:18px;cursor:pointer;width:34px;height:34px}
+.proj .btn{width:auto;height:auto;font-size:16px;flex:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#toast{position:fixed;inset:auto 16px 96px 16px;margin:0 auto;max-width:520px;background:linear-gradient(#fff,#dfe3ff);color:#10122e;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.7);padding:12px 16px;border-radius:12px;z-index:30;display:none;text-align:center}
+#toast{position:fixed;inset:auto 16px 90px 16px;margin:0 auto;max-width:520px;background:linear-gradient(#fff,#dfe3ff);color:#10122e;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.7);padding:12px 16px;border-radius:12px;z-index:30;display:none;text-align:center}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:none;place-items:center;padding:16px}
 #busy div{background:var(--surface);border-radius:var(--r);padding:22px 26px;text-align:center;max-width:340px;font-weight:700}
 #busy b{display:block;width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
@@ -103,7 +100,7 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 #sbThumb{width:80px;height:54px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
 #sbOpen{align-self:center}
 .tile .own{position:absolute;bottom:auto;top:40px;inset-inline-end:6px;background:linear-gradient(#7df3ff,#6366f1);color:#06112a;border-radius:6px;font-size:12px;font-weight:700;padding:1px 7px}
-body.sbopen .bar{display:none}
+body.sbopen #fab{display:none}
 #more{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:44;display:none;place-items:end center;padding:16px}
 #more .box{background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.5);border-radius:var(--r);padding:18px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(99,102,241,.6)}
 #more .btn small{display:block;font-weight:400;color:var(--muted);font-size:14px}
@@ -141,7 +138,21 @@ body.typing #pv .nav{display:none}
   #pv h2{display:block}
   #deck .card,#deck .drop,#deck details.demo{scroll-margin-top:16px}
 }
-body.typing .bar{display:none}
+body.typing #fab{display:none}
+/* כפתור עגול קטן לייצוא והצגה, וסרגל רגיל בסוף הדף */
+#fab{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-end:16px;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:var(--grad);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 0 #3a1c8c,0 10px 26px rgba(99,102,241,.9),inset 0 1px 0 rgba(255,255,255,.5)}
+#fab:active{transform:translateY(3px);box-shadow:0 1px 0 #3a1c8c}
+#fab svg{width:28px;height:28px}
+#fab:disabled{opacity:.45}
+#endBar .row3{display:flex;gap:8px}
+#endBar .row3 .btn{flex:1;padding:10px 6px}
+@media (min-width:900px){#endBar{grid-column:1/-1}}
+#more .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#more .btn{text-align:start;padding:10px 12px}
+#more .btn small{font-size:13px}
+#more .box{max-height:86vh;overflow-y:auto}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}body{background:#fff!important;padding:0}#printArea{display:block}#printArea img{display:block;width:100%;height:auto;page-break-after:always;break-after:page}}
 .tile textarea:focus{outline:3px solid var(--warm);outline-offset:-3px}
 .proj li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px;background:#0c0d28;box-shadow:0 3px 0 #06071a}
 .proj li.cur{border-color:#7df3ff;box-shadow:0 3px 0 #06071a,0 0 14px rgba(34,211,238,.5)}
@@ -314,6 +325,14 @@ body.typing .bar{display:none}
 
     </div>
     </div>
+    <section class="card" id="endBar">
+      <h2>סיימתם? מורידים או מציגים</h2>
+      <div class="row3">
+        <button class="btn primary" id="dlPptx">PowerPoint</button>
+        <button class="btn" id="dlMore">עוד</button>
+        <button class="btn" id="play">הצגה</button>
+      </div>
+    </section>
   </main>
 
   <!-- ===== המרה ===== -->
@@ -355,11 +374,8 @@ body.typing .bar{display:none}
   <footer>חי אפליקציות · הקבצים נשארים במכשיר שלך ולא נשלחים לשום מקום · <span id="ver"></span></footer>
 </div>
 
-<div class="bar" id="bar"><div class="in">
-  <button class="btn primary" id="dlPptx">הורדת PowerPoint</button>
-  <button class="btn" id="dlMore">עוד הורדות</button>
-  <button class="btn" id="play">הצגה</button>
-</div></div>
+<button id="fab" aria-label="ייצוא, הורדה והצגה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+<div id="printArea"></div>
 
 <div id="player" role="dialog" aria-label="הצגת המצגת">
   <div class="top"><button id="plClose">→ יציאה</button></div>
@@ -383,12 +399,17 @@ body.typing .bar{display:none}
   <button class="btn small" id="sbAll">להחיל את הרקע הזה על כל המצגת</button>
 </div></div>
 <div id="more" role="dialog" aria-modal="true" aria-labelledby="moreT"><div class="box">
-  <h2 id="moreT">באיזה קובץ להוריד?</h2>
-  <button class="btn" id="dlPdf">PDF<small>לשליחה ולהדפסה. בטלפון העמודים נגללים זה אחרי זה</small></button>
-  <button class="btn" id="dlVid">סרטון וידאו<small>השקפים מתחלפים לבד, מתאים לוואטסאפ ולסטטוס</small></button>
-  <button class="btn" id="dlImg">תמונות JPG<small>כל שקף כתמונה נפרדת</small></button>
-  <button class="btn" id="dlPptx2">PowerPoint<small>לעריכה במחשב, נפתח גם ב-Google Slides וב-Keynote</small></button>
-  <button class="btn small" id="moreX">סגירה</button>
+  <div class="head"><h2 class="grow" id="moreT">ייצוא, הורדה והצגה</h2><button class="btn small" id="moreX">סגירה</button></div>
+  <button class="btn primary" id="mPlay">הצגה על המסך<small style="color:#fff">מסך מלא, עם המעברים שבחרתם</small></button>
+  <div class="grid2">
+    <button class="btn" id="dlPptx2">PowerPoint<small>לעריכה, נפתח גם ב-Google Slides</small></button>
+    <button class="btn" id="dlPdf">PDF<small>מסמך לשליחה ולשמירה</small></button>
+    <button class="btn" id="dlVid">סרטון וידאו<small>מתאים לוואטסאפ ולסטטוס</small></button>
+    <button class="btn" id="dlImg">תמונות JPG<small>כל שקף כתמונה</small></button>
+    <button class="btn" id="mPrint">הדפסה<small>למדפסת או לשמירה כ-PDF</small></button>
+    <button class="btn" id="mShare">שליחה<small>וואטסאפ, מייל ועוד, כקובץ PDF</small></button>
+  </div>
+  <button class="btn small" id="mSave">שמירת הפרויקט</button>
 </div></div>
 <div id="busy"><div><b></b><span id="busyTx"></span></div></div>
 <div id="upd" hidden><span>יש גרסה חדשה של האפליקציה</span><button id="updGo">עדכון עכשיו</button></div>
@@ -397,7 +418,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.14.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.15.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -874,7 +895,7 @@ function refresh(){ clearTimeout(asT); asT = setTimeout(() => saveProj(true), 20
   $('#ratioHint').textContent = st.ratio === 'auto' && items.length ? 'נבחר לבד: ' + ratioKey() + ', לפי צורת רוב התמונות.' : '';
   $('#pCount').textContent = slides.length ? `שקף ${cur + 1} מתוך ${slides.length}` : 'אין שקפים';
   $('#pPrev').disabled = cur <= 0; $('#pNext').disabled = cur >= slides.length - 1;
-  for(const id of ['dlPptx', 'dlMore', 'play']) $('#' + id).disabled = !slides.length;
+  for(const id of ['dlPptx', 'dlMore', 'play', 'fab']) $('#' + id).disabled = !slides.length;
 }, 60); }
 $('#transs').addEventListener('click', e => { if(!e.target.closest('.chip')) return; setTimeout(() => {
   const c = $('#prev'); if(slides.length < 2) return;
@@ -1031,10 +1052,7 @@ async function exportPptx(){
   } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת המצגת נכשלה. נסו שוב או הפחיתו את מספר התמונות.', 7000); }
   finally { idle(); }
 }
-async function exportDeckPdf(){
-  const S = buildSlides(); if(!S.length) return;
-  if(+st.auto && await ask('בקובץ PDF אין מעבר אוטומטי בין שקפים. ליצור במקום זה מצגת PowerPoint, שבה המעבר האוטומטי עובד?', 'כן, PowerPoint', 'לא, PDF')) return exportPptx();
-  try {
+async function makeDeckPdf(S){
     busy('טוען את מנוע ה-PDF'); await lib('jspdf'); await document.fonts.ready;
     const R = ratioNum(), W = R >= 1 ? 1920 : Math.round(1920 * R), H = Math.round(W / R), pw = W / 2, ph = H / 2, c = document.createElement('canvas'), ori = W > H ? 'l' : 'p';
     const doc = new jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: ori, compress: true });
@@ -1045,8 +1063,13 @@ async function exportDeckPdf(){
       doc.addImage(c.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
     }
     try { doc.setDisplayMode('fullpage', 'single'); } catch(e){}   /* בקשה מתוכנת ה-PDF להציג עמוד אחד בכל פעם */
-    const blob = doc.output('blob'); idle(); await saveFile(deckName() + '.pdf', blob);
-  } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת ה-PDF נכשלה. נסו שוב.'); }
+    return doc.output('blob');
+}
+async function exportDeckPdf(){
+  const S = buildSlides(); if(!S.length) return;
+  if(+st.auto && await ask('בקובץ PDF אין מעבר אוטומטי בין שקפים. ליצור במקום זה מצגת PowerPoint, שבה המעבר האוטומטי עובד?', 'כן, PowerPoint', 'לא, PDF')) return exportPptx();
+  try { const blob = await makeDeckPdf(S); idle(); await saveFile(deckName() + '.pdf', blob); }
+  catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת ה-PDF נכשלה. נסו שוב.'); }
   finally { idle(); }
 }
 async function slideCanvasSize(long){ const R = ratioNum(); let W = R >= 1 ? long : Math.round(long * R), H = Math.round(W / R); return [W - W % 2, H - H % 2]; }
@@ -1089,7 +1112,33 @@ async function exportVideo(){   /* מקליט את השקפים בזמן אמת,
   finally { idle(); }
 }
 const moreShow = v => $('#more').style.display = v ? 'grid' : 'none';
-$('#dlMore').onclick = () => moreShow(true); $('#moreX').onclick = () => moreShow(false);
+$('#dlMore').onclick = () => moreShow(true); $('#fab').onclick = () => moreShow(true); $('#moreX').onclick = () => moreShow(false);
+$('#mPlay').onclick = () => { moreShow(false); startPlay(); };
+$('#mSave').onclick = () => { moreShow(false); saveProj(false); };
+const canShareFiles = !window.claude && !!navigator.canShare && (() => { try { return navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch(e){ return false; } })();
+$('#mShare').hidden = !canShareFiles;
+$('#mShare').onclick = async () => { moreShow(false); const S = buildSlides(); if(!S.length) return;
+  try { const blob = await makeDeckPdf(S); idle();
+    if(!await ask('קובץ ה-PDF מוכן. לשלוח אותו עכשיו?', 'שליחה', 'ביטול')) return;
+    await navigator.share({ files: [new File([blob], deckName() + '.pdf', { type: 'application/pdf' })], title: deckName() }); }
+  catch(e){ if(e && e.name !== 'AbortError') toast('השליחה לא הצליחה. אפשר להוריד PDF ולשלוח אותו ידנית.'); }
+  finally { idle(); } };
+async function printDeck(){   /* מדפיס שקף בכל עמוד, דרך חלון ההדפסה של הדפדפן */
+  if(window.claude){ toast('הדפסה עובדת כשפותחים את האפליקציה בקישור שלה בדפדפן.', 6000); return; }
+  const S = buildSlides(); if(!S.length) return;
+  try {
+    await document.fonts.ready; const R = ratioNum(), W = R >= 1 ? 1800 : Math.round(1800 * R), H = Math.round(W / R), c = document.createElement('canvas'), area = $('#printArea');
+    area.textContent = '';
+    for(let i = 0; i < S.length; i++){ busy(`מכין להדפסה ${i + 1} מתוך ${S.length}`); await tick(); drawSlide(c, S[i], W, H);
+      const im = new Image(); im.src = URL.createObjectURL(await canvasBlob(c, 'image/jpeg', .9)); await im.decode(); area.appendChild(im); }
+    let pg = document.getElementById('pgStyle'); if(!pg){ pg = document.createElement('style'); pg.id = 'pgStyle'; document.head.appendChild(pg); }
+    pg.textContent = `@page{size:A4 ${R >= 1 ? 'landscape' : 'portrait'};margin:8mm}`;
+    idle(); window.print();
+  } catch(e){ console.error(e); toast('ההדפסה לא הצליחה. אפשר להוריד PDF ולהדפיס אותו.'); }
+  finally { idle(); }
+}
+addEventListener('afterprint', () => { const a = $('#printArea'); [...a.querySelectorAll('img')].forEach(i => URL.revokeObjectURL(i.src)); a.textContent = ''; });
+$('#mPrint').onclick = () => { moreShow(false); printDeck(); };
 $('#more').onclick = e => { if(e.target.id === 'more') moreShow(false); };
 $('#dlPptx').onclick = exportPptx; $('#dlPptx2').onclick = () => { moreShow(false); exportPptx(); };
 $('#dlPdf').onclick = () => { moreShow(false); exportDeckPdf(); };
@@ -1207,7 +1256,7 @@ $('#convGo').onclick = async () => {
 
 /* ---------- לשוניות, בחירה, גרירה והדבקה ---------- */
 let tab = 'deck';
-function showTab(t){ tab = t; $('#back').hidden = t === 'deck'; $('#deck').hidden = t !== 'deck'; $('#conv').hidden = t !== 'conv'; $('#bar').hidden = t !== 'deck';
+function showTab(t){ tab = t; $('#back').hidden = t === 'deck'; $('#deck').hidden = t !== 'deck'; $('#conv').hidden = t !== 'conv'; $('#fab').hidden = t !== 'deck';
   $('#tabDeck').setAttribute('aria-selected', t === 'deck'); $('#tabConv').setAttribute('aria-selected', t === 'conv'); }
 $('#tabDeck').onclick = () => { if(tab !== 'deck') goBack(); };
 $('#tabConv').onclick = () => { if(tab !== 'conv'){ showTab('conv'); pushNav('conv'); } };
@@ -1276,7 +1325,7 @@ async function renderProj(){
     const sm = document.createElement('small'); const dt = new Date(p.updated);
     sm.textContent = `${p.count} תמונות · ${dt.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' })} ${dt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}${p.id === projId ? ' · פתוח עכשיו' : ''}`;
     n.appendChild(sm);
-    const o = document.createElement('button'); o.className = 'btn small'; o.textContent = 'פתיחה'; o.disabled = p.id === projId;
+    const o = document.createElement('button'); o.className = 'btn small'; o.textContent = 'פתיחה'; o.hidden = p.id === projId;
     o.onclick = async () => { await saveProj(true); await openProj(p.id); scrollTo({ top: 0, behavior: 'smooth' }); };
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'מחיקת הפרויקט ' + p.name);
     x.onclick = async () => { if(!await ask(`למחוק את הפרויקט "${p.name}"? אי אפשר לשחזר אותו אחר כך.`, 'כן, למחוק', 'ביטול')) return;

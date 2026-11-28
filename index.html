@@ -75,7 +75,8 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 .chip i{width:26px;height:18px;border-radius:4px;border:1px solid rgba(128,128,128,.5);display:block;position:relative;overflow:hidden}
 .chip i::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--sw)}
 .stage{background:#000;border-radius:14px;overflow:hidden;border:1px solid rgba(150,160,255,.45);box-shadow:0 0 0 4px #0a0b22,0 0 30px -4px rgba(124,140,255,.7),0 18px 30px -14px #000}
-.stage canvas{display:block;width:100%;height:auto}
+.stage{display:grid;place-items:center}
+.stage canvas{display:block;max-width:100%;max-height:44vh;width:auto;height:auto}
 .nav{display:flex;align-items:center;justify-content:center;gap:12px}
 .nav span{min-width:110px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
 .bar{position:fixed;inset:auto 0 0 0;background:rgba(12,13,40,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(150,160,255,.45);box-shadow:0 -10px 30px -10px rgba(99,102,241,.6);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
@@ -120,7 +121,7 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
 #pv h2{display:none}
 #pv .nav .btn{min-height:34px;padding:3px 14px}
 #deck .card,#deck .drop,#deck details.demo{scroll-margin-top:330px}
-body.typing #pv .stage{max-width:215px;margin:0 auto}
+body.typing #pv .stage canvas{max-height:120px}
 body.typing #pv .nav{display:none}
 @media (min-width:900px){
   #deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
@@ -132,6 +133,12 @@ body.typing #pv .nav{display:none}
 }
 body.typing .bar{display:none}
 .tile textarea:focus{outline:3px solid var(--warm);outline-offset:-3px}
+.proj li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px;background:#0c0d28;box-shadow:0 3px 0 #06071a}
+.proj li.cur{border-color:#7df3ff;box-shadow:0 3px 0 #06071a,0 0 14px rgba(34,211,238,.5)}
+.proj img{width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.proj .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700;line-height:1.3}
+.proj .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.proj .x{border:0;background:transparent;font-size:18px;cursor:pointer;width:36px;height:40px;flex:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -167,6 +174,13 @@ body.typing .bar{display:none}
         <p class="hint">תמונות מכל סוג וגם קובצי PDF. כל עמוד ב-PDF הופך לשקף. אפשר לזרוק גם קובץ טקסט, והוא יתחלק בין התמונות.</p>
         <button class="btn primary" id="pickDeck">בחירת קבצים</button>
         <input type="file" id="fileDeck" multiple hidden accept="image/*,application/pdf,.pdf,.heic,.heif,.txt,text/plain">
+      </section>
+
+      <section class="card">
+        <div class="head"><h2 class="grow">הפרויקטים שלי</h2></div>
+        <div class="two"><button class="btn primary" id="projNew">פרויקט חדש</button><button class="btn" id="projSave">שמירה עכשיו</button></div>
+        <p class="hint" id="projHint">הפרויקט נשמר לבד במכשיר הזה תוך כדי עבודה, כולל התמונות, הכיתובים והעיצוב.</p>
+        <ul class="files proj" id="projList"></ul>
       </section>
 
       <details class="demo">
@@ -225,9 +239,14 @@ body.typing .bar{display:none}
         </div>
         <div><span class="lbl">יחס מסך</span>
           <div class="chips" id="ratios">
+            <button class="chip" data-v="auto">אוטומטי לפי התמונות</button>
             <button class="chip" data-v="16:9">רחב 16:9</button>
             <button class="chip" data-v="4:3">רגיל 4:3</button>
+            <button class="chip" data-v="1:1">מרובע 1:1</button>
+            <button class="chip" data-v="3:4">לאורך 3:4</button>
+            <button class="chip" data-v="9:16">לאורך 9:16 (טלפון)</button>
           </div>
+          <p class="hint" id="ratioHint"></p>
         </div>
       </section>
 
@@ -312,7 +331,7 @@ body.typing .bar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.9.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.10.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -466,13 +485,13 @@ const FONTS = {
   amatic:    { name: 'כתב יד',  css: '"Gveret Levin"',     w: 400, face: 'Gveret Levin', scale: 1.15 }
 };
 const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };
-const st = { theme: 'night', layout: 'auto', ratio: '16:9', auto: '0', per: 'auto', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
+const st = { theme: 'night', layout: 'auto', ratio: 'auto', auto: '0', per: 'auto', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
 let items = [], cur = 0, uid = 0;
 
 async function makeItem(p, sample){
   const url = URL.createObjectURL(p.blob), img = new Image();
   img.src = url; await img.decode();
-  return { id: 'i' + (++uid), url, img, w: img.naturalWidth, h: img.naturalHeight, caption: p.caption || '', sample: !!sample };
+  return { id: 'i' + (++uid), blob: p.blob, url, img, w: img.naturalWidth, h: img.naturalHeight, caption: p.caption || '', sample: !!sample };
 }
 async function addToDeck(files){
   if(!files.length) return;
@@ -499,23 +518,24 @@ async function addToDeck(files){
 function buildSlides(){
   const T = THEMES[st.theme], S = [], title = $('#title').value.trim(), sub = $('#sub').value.trim();
   const port = it => it.w / it.h < 0.9, isLong = it => { const c = it.caption.trim(); return c.length > 70 || c.includes('\n'); };
+  const kR0 = ratioNum() >= 1 ? 1 : Math.max(.5, ratioNum() * .9);
   if(title && items.length){
     const els = [{ t: 'bg', color: T.bg }];
     const onPhoto = !!items[0];
     if(onPhoto) els.push({ t: 'img', item: items[0], x: 0, y: 0, w: 1, h: 1, fit: 'cover' }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: 0.55 });
-    els.push({ t: 'text', text: title, x: .08, y: .24, w: .84, h: .32, size: .12, color: onPhoto ? 'FFFFFF' : T.text, display: true, valign: 'bottom' });
+    els.push({ t: 'text', text: title, x: .08, y: .24, w: .84, h: .32, size: .12 * kR0, color: onPhoto ? 'FFFFFF' : T.text, display: true, valign: 'bottom' });
     els.push({ t: 'rect', x: .44, y: .6, w: .12, h: .01, color: T.accent, alpha: 1 });
-    if(sub) els.push({ t: 'text', text: sub, x: .1, y: .64, w: .8, h: .12, size: .048, color: onPhoto ? 'FFFFFF' : T.text, valign: 'top' });
+    if(sub) els.push({ t: 'text', text: sub, x: .1, y: .64, w: .8, h: .12, size: .048 * kR0, color: onPhoto ? 'FFFFFF' : T.text, valign: 'top' });
     S.push({ els });
   }
-  const F = FONTS[st.capFont], k = SZ[st.capSize] * (F.scale || 1), pos = st.capPos, left = pos === 'left';
+  const R = ratioNum(), tall = R < 1.1, kR = R >= 1 ? 1 : Math.max(.5, R * .9);
+  const F = FONTS[st.capFont], k = SZ[st.capSize] * (F.scale || 1) * kR, pos = st.capPos, left = pos === 'left';
   const ct = (text, x, y, w, h, size, color, o) => Object.assign({ t: 'text', text, x, y, w, h, size: size * k, color, font: st.capFont }, o);
   const band = (els, text, y) => {   /* כיתוב על גבי התמונה */
     if(st.capStyle === 'dark') els.push({ t: 'rect', x: 0, y, w: 1, h: .17, color: '000000', alpha: .6 });
     else if(st.capStyle === 'theme') els.push({ t: 'rect', x: 0, y, w: 1, h: .17, color: T.bg, alpha: .88 });
     els.push(ct(text, .05, y + .015, .9, .14, .052, st.capStyle === 'theme' ? T.text : 'FFFFFF', { shadow: st.capStyle === 'none' }));
   };
-  const R = ratioNum();
   const lift = e => { const r = imgRects(e, R, 1), d = .012;   /* צל מאחורי התמונה, לתחושת עומק */
     return [{ t: 'rect', x: r.dx / R + d / R, y: r.dy + d, w: r.dw / R, h: r.dh, color: '000000', alpha: .45 }, { t: 'rect', x: r.dx / R - .004 / R, y: r.dy - .004, w: r.dw / R + .008 / R, h: r.dh + .008, color: 'FFFFFF', alpha: 1 }, e]; };
   const bandY = pos === 'top' ? 0 : pos === 'middle' ? .415 : .83, top = pos === 'top';
@@ -523,7 +543,7 @@ function buildSlides(){
     const it = items[i], ar = it.w / it.h, cap = it.caption.trim(), els = [{ t: 'bg', color: T.bg }];
     const per = +st.per || 0, grp = per >= 2 ? items.slice(i, i + per) : [];
     if(grp.length >= 2){   /* כמה תמונות בשקף: רשת, הראשונה מימין */
-      const n = grp.length, cols = n === 4 ? 2 : n, rows = n === 4 ? 2 : 1, mx = .04, gx = .025, gy = .03, my = .06;
+      const n = grp.length, cols = n === 4 ? 2 : tall ? 1 : n, rows = n === 4 ? 2 : tall ? n : 1, mx = .04, gx = .025, gy = .03, my = .06;
       const cw = (1 - 2 * mx - (cols - 1) * gx) / cols, chAll = (1 - 2 * my - (rows - 1) * gy) / rows;
       const any = grp.some(g => g.caption.trim()), th = any ? (rows === 2 ? .07 : .1) : 0, fit = st.layout === 'full' ? 'cover' : 'contain';
       grp.forEach((g, j) => { const c = j % cols, r = Math.floor(j / cols), x = 1 - mx - cw - c * (cw + gx), y = my + r * (chAll + gy), gc = g.caption.trim();
@@ -536,9 +556,10 @@ function buildSlides(){
     if(cap && (isLong(it) || pos === 'right' || left)) mode = 'side';
     else if(mode === 'auto'){
       const rel = ar / R;   /* כמה צורת התמונה קרובה לצורת השקף */
-      if(port(it) && st.per === 'auto' && items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) mode = 'pair';
+      if(!tall && port(it) && st.per === 'auto' && items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) mode = 'pair';
       else mode = (rel > .88 && rel < 1.14) ? 'full' : (port(it) && cap) ? 'split' : 'fit';
     }
+    if(tall && (mode === 'side' || mode === 'split')) mode = 'fit';   /* בשקף לאורך אין מקום לצד: הטקסט יורד מתחת לתמונה */
     if(mode === 'side'){ /* תמונה בצד אחד, טקסט בצד השני */
       if(port(it)) els.push({ t: 'img', item: it, x: left ? .58 : 0, y: 0, w: .42, h: 1, fit: 'cover' }, { t: 'rect', x: left ? .57 : .42, y: 0, w: .01, h: 1, color: T.accent, alpha: 1 },
                             ct(cap, left ? .05 : .47, .08, .48, .84, .055, T.text));
@@ -554,7 +575,8 @@ function buildSlides(){
     } else if(mode === 'fit'){   /* התמונה כולה במרכז, על רקע מטושטש של עצמה */
       els.push({ t: 'img', item: it, x: 0, y: 0, w: 1, h: 1, fit: 'cover', blur: true }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: .42 });
       if(!cap || pos === 'middle'){ els.push(...lift({ t: 'img', item: it, x: .04, y: .05, w: .92, h: .9, fit: 'contain' })); if(cap) band(els, cap, .415); }
-      else els.push(...lift({ t: 'img', item: it, x: .04, y: top ? .19 : .05, w: .92, h: .76, fit: 'contain' }), ct(cap, .06, top ? .04 : .83, .88, .13, .05, 'FFFFFF', { shadow: true }));
+      else { const lg = isLong(it), th = lg ? .28 : .13, ih = .9 - th - .01;
+        els.push(...lift({ t: 'img', item: it, x: .04, y: top ? .05 + th + .01 : .05, w: .92, h: ih, fit: 'contain' }), ct(cap, .06, top ? .04 : .96 - th, .88, th, .05, 'FFFFFF', { shadow: true })); }
     } else if(mode === 'split'){   /* תמונה גבוהה שלמה בצד אחד, כיתוב בצד השני */
       els.push({ t: 'rect', x: .5, y: 0, w: .5, h: 1, color: T.panel, alpha: 1 }, { t: 'rect', x: .5, y: 0, w: .012, h: 1, color: T.accent, alpha: 1 },
                ...lift({ t: 'img', item: it, x: .03, y: .06, w: .44, h: .88, fit: 'contain' }),
@@ -625,7 +647,14 @@ function drawSlide(c, s, W, H){
     else drawText(ctx, e, W, H);
   }
 }
-const ratioNum = () => st.ratio === '16:9' ? 16 / 9 : 4 / 3;
+const RAT = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1, '3:4': 3 / 4, '9:16': 9 / 16 };
+function ratioKey(){   /* באוטומטי: צורת השקף הקרובה ביותר לצורת רוב התמונות */
+  if(st.ratio !== 'auto') return st.ratio;
+  if(!items.length) return '16:9';
+  const a = items.map(i => i.w / i.h).sort((x, y) => x - y), med = a[Math.floor(a.length / 2)];
+  return Object.keys(RAT).reduce((b, k) => Math.abs(Math.log(RAT[k] / med)) < Math.abs(Math.log(RAT[b] / med)) ? k : b, '16:9');
+}
+const ratioNum = () => RAT[ratioKey()];
 
 /* ---------- ממשק: רשת התמונות ---------- */
 function renderGrid(){
@@ -658,9 +687,11 @@ if(window.Sortable){
 
 /* ---------- תצוגה מקדימה ---------- */
 let slides = [], rT;
-function refresh(){ clearTimeout(rT); rT = setTimeout(() => {
+let asT;
+function refresh(){ clearTimeout(asT); asT = setTimeout(() => saveProj(true), 2000); clearTimeout(rT); rT = setTimeout(() => {
   slides = buildSlides(); cur = Math.max(0, Math.min(cur, slides.length - 1));
-  const W = 960; drawSlide($('#prev'), slides[cur], W, Math.round(W / ratioNum()));
+  const R = ratioNum(), W = R >= 1 ? 960 : Math.round(960 * R); drawSlide($('#prev'), slides[cur], W, Math.round(W / R));
+  $('#ratioHint').textContent = st.ratio === 'auto' && items.length ? 'נבחר לבד: ' + ratioKey() + ', לפי צורת רוב התמונות.' : '';
   $('#pCount').textContent = slides.length ? `שקף ${cur + 1} מתוך ${slides.length}` : 'אין שקפים';
   $('#pPrev').disabled = cur <= 0; $('#pNext').disabled = cur >= slides.length - 1;
   for(const id of ['dlPptx', 'dlPdf', 'play']) $('#' + id).disabled = !slides.length;
@@ -669,10 +700,11 @@ $('#pPrev').onclick = () => { cur--; refresh(); };
 $('#pNext').onclick = () => { cur++; refresh(); };
 $('#title').oninput = $('#sub').oninput = refresh;
 
+const chipSets = [];
 function chips(box, key, after){
   const set = () => { for(const b of box.children) b.setAttribute('aria-pressed', b.dataset.v === st[key]); after && after(); };
   box.onclick = e => { const b = e.target.closest('.chip'); if(!b) return; st[key] = b.dataset.v; set(); refresh(); };
-  set();
+  set(); chipSets.push(set);
 }
 for(const [k, t] of Object.entries(THEMES)){
   const b = document.createElement('button'); b.className = 'chip'; b.dataset.v = k;
@@ -710,7 +742,7 @@ function applyBulk(){
 }
 $('#bulkGo').onclick = applyBulk;
 const isTxt = f => f.type === 'text/plain' || ext(f.name) === 'txt';
-$('#clearAll').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; cur = 0; renderGrid(); refresh(); };
+$('#clearAll').onclick = () => { clearDeck(); renderGrid(); refresh(); };
 
 /* ---------- ייצוא ---------- */
 const deckName = () => safeName($('#title').value) || 'מצגת';
@@ -718,8 +750,8 @@ async function exportPptx(){
   const S = buildSlides(); if(!S.length) return;
   try {
     busy('טוען את מנוע ה-PowerPoint'); await lib('pptx');
-    const wide = st.ratio === '16:9', Wi = wide ? 13.333 : 10, Hi = 7.5, PW = wide ? 1920 : 1600, PH = wide ? 1080 : 1200;
-    const p = new PptxGenJS(); p.layout = wide ? 'LAYOUT_WIDE' : 'LAYOUT_4x3'; p.rtlMode = true; p.title = deckName();
+    const R = ratioNum(), Wi = R >= 1 ? 7.5 * R : 7.5, Hi = Wi / R, PW = Math.round(Wi * 144), PH = Math.round(Hi * 144);
+    const p = new PptxGenJS(); p.defineLayout({ name: 'DECK', width: Wi, height: Hi }); p.layout = 'DECK'; p.rtlMode = true; p.title = deckName();
     const c = document.createElement('canvas');
     for(let i = 0; i < S.length; i++){
       busy(`בונה שקף ${i + 1} מתוך ${S.length}`); await tick();
@@ -759,12 +791,12 @@ async function exportDeckPdf(){
   if(+st.auto && await ask('בקובץ PDF אין מעבר אוטומטי בין שקפים. ליצור במקום זה מצגת PowerPoint, שבה המעבר האוטומטי עובד?', 'כן, PowerPoint', 'לא, PDF')) return exportPptx();
   try {
     busy('טוען את מנוע ה-PDF'); await lib('jspdf'); await document.fonts.ready;
-    const W = 1920, H = Math.round(W / ratioNum()), pw = 960, ph = pw * H / W, c = document.createElement('canvas');
-    const doc = new jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: 'l', compress: true });
+    const R = ratioNum(), W = R >= 1 ? 1920 : Math.round(1920 * R), H = Math.round(W / R), pw = W / 2, ph = H / 2, c = document.createElement('canvas'), ori = W > H ? 'l' : 'p';
+    const doc = new jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: ori, compress: true });
     for(let i = 0; i < S.length; i++){
       busy(`מצייר שקף ${i + 1} מתוך ${S.length}`); await tick();
       drawSlide(c, S[i], W, H);
-      if(i) doc.addPage([pw, ph], 'l');
+      if(i) doc.addPage([pw, ph], ori);
       doc.addImage(c.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
     }
     const blob = doc.output('blob'); idle(); await saveFile(deckName() + '.pdf', blob);
@@ -902,6 +934,66 @@ addEventListener('dragleave', e => { if(!e.relatedTarget) dz().classList.remove(
 addEventListener('drop', e => { if(hasFiles(e)){ e.preventDefault(); dz().classList.remove('over'); take(e.dataTransfer.files); } });
 addEventListener('paste', e => { const fs = e.clipboardData && e.clipboardData.files; if(fs && fs.length){ e.preventDefault(); take(fs); } });
 
+/* ---------- פרויקטים: נשמרים במכשיר (IndexedDB), כולל התמונות ---------- */
+const DB = new Promise(res => { try { const r = indexedDB.open('matzeget', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('data', { keyPath: 'id' }); };
+  r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch(e){ res(null); } });
+async function dbTx(mode, fn){ const db = await DB; if(!db) throw new Error('nodb');
+  return new Promise((res, rej) => { const tx = db.transaction(['meta', 'data'], mode), q = fn(tx.objectStore('meta'), tx.objectStore('data'));
+    tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); }
+let projId = null, lastSig = '';
+const realItems = () => items.filter(i => !i.sample);
+const sig = () => JSON.stringify([st, $('#title').value, $('#sub').value, realItems().map(i => [i.id, i.caption])]);
+const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
+async function saveProj(silent){
+  const real = realItems();
+  if(!real.length){ if(!silent) toast('אין עדיין מה לשמור. קודם מוסיפים תמונות.'); return; }
+  const sg = sig(); if(silent && sg === lastSig) return;
+  if(!projId) projId = 'p' + Date.now();
+  const c = document.createElement('canvas'); c.width = 160; c.height = 120;
+  const f = real[0], k = Math.max(160 / f.w, 120 / f.h); c.getContext('2d').drawImage(f.img, (160 - f.w * k) / 2, (120 - f.h * k) / 2, f.w * k, f.h * k);
+  const meta = { id: projId, name: $('#title').value.trim() || 'בלי כותרת', updated: Date.now(), count: real.length, thumb: c.toDataURL('image/jpeg', .6) };
+  const data = { id: projId, st: { ...st }, title: $('#title').value, sub: $('#sub').value, items: real.map(i => ({ blob: i.blob, caption: i.caption })) };
+  try { await dbTx('readwrite', (m, d) => { m.put(meta); d.put(data); }); lastSig = sg; lsSet('lastProj', projId);
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    renderProj(); if(!silent) toast('הפרויקט נשמר.'); }
+  catch(e){ if(!silent) toast(e.message === 'nodb' ? 'בדפדפן הזה אי אפשר לשמור פרויקטים.' : 'השמירה נכשלה. ייתכן שנגמר המקום הפנוי במכשיר.', 6000); }
+}
+function clearDeck(){ items.forEach(i => URL.revokeObjectURL(i.url)); items = []; cur = 0; }
+async function openProj(id){
+  try {
+    const d = await dbTx('readonly', (m, dd) => dd.get(id)); if(!d){ lsSet('lastProj', null); return; }
+    busy('פותח את הפרויקט'); clearDeck(); Object.assign(st, d.st); $('#title').value = d.title; $('#sub').value = d.sub;
+    for(const it of d.items) items.push(await makeItem(it));
+    projId = id; lsSet('lastProj', id); chipSets.forEach(f => f()); renderGrid(); lastSig = sig(); refresh(); renderProj();
+  } catch(e){ console.warn(e); toast('פתיחת הפרויקט נכשלה.'); } finally { idle(); }
+}
+async function renderProj(){
+  const ul = $('#projList'); let list = [];
+  try { list = await dbTx('readonly', m => m.getAll()) || []; }
+  catch(e){ $('#projHint').textContent = 'בדפדפן הזה אי אפשר לשמור פרויקטים, ולכן העבודה נשמרת רק עד שסוגרים את הדף.'; $('#projSave').disabled = true; return; }
+  ul.textContent = ''; list.sort((a, b) => b.updated - a.updated);
+  for(const p of list){
+    const li = document.createElement('li'); if(p.id === projId) li.className = 'cur';
+    const im = document.createElement('img'); im.src = p.thumb; im.alt = '';
+    const n = document.createElement('span'); n.className = 'nm'; n.textContent = p.name;
+    const sm = document.createElement('small'); const dt = new Date(p.updated);
+    sm.textContent = `${p.count} תמונות · ${dt.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' })} ${dt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}${p.id === projId ? ' · פתוח עכשיו' : ''}`;
+    n.appendChild(sm);
+    const o = document.createElement('button'); o.className = 'btn small'; o.textContent = 'פתיחה'; o.disabled = p.id === projId;
+    o.onclick = async () => { await saveProj(true); await openProj(p.id); scrollTo({ top: 0, behavior: 'smooth' }); };
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'מחיקת הפרויקט ' + p.name);
+    x.onclick = async () => { if(!await ask(`למחוק את הפרויקט "${p.name}"? אי אפשר לשחזר אותו אחר כך.`, 'כן, למחוק', 'ביטול')) return;
+      try { await dbTx('readwrite', (m, d) => { m.delete(p.id); d.delete(p.id); }); } catch(e){}
+      if(p.id === projId){ projId = null; lastSig = ''; lsSet('lastProj', null); clearDeck(); renderGrid(); refresh(); } renderProj(); };
+    li.append(im, n, o, x); ul.appendChild(li);
+  }
+}
+$('#projSave').onclick = () => saveProj(false);
+$('#projNew').onclick = async () => { await saveProj(true); clearDeck(); projId = null; lastSig = ''; lsSet('lastProj', null);
+  $('#title').value = 'המצגת שלי'; $('#sub').value = ''; $('#bulk').value = ''; renderGrid(); refresh(); renderProj();
+  toast('נפתח פרויקט חדש. הפרויקט הקודם שמור ברשימה.'); };
+
 /* ---------- עדכון גרסה: בודק מול השרת, בלי מטמון ---------- */
 $('#ver').textContent = 'גרסה ' + APP_VERSION;
 let updAt = 0;
@@ -940,7 +1032,9 @@ $('#demoGo').onclick = async () => {
 };
 (async () => {
   renderConv();
-  renderGrid(); refresh();
+  renderGrid(); refresh(); await renderProj();
+  let last = null; try { last = localStorage.getItem('lastProj'); } catch(e){}
+  if(last) await openProj(last);
   try { await Promise.all(Object.values(FONTS).map(f => document.fonts.load(`${f.w} 40px ${f.css}`, 'א'))); } catch(e){}
   refresh();
 })();

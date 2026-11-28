@@ -7,5 +7,6 @@
 ומתעדכנת לבד אצל כל המשתמשים. בלי העלאת המספר, מכשירים ימשיכו להציג גרסה ישנה מהמטמון.
 
 ## הערות
-- ספריות נטענות מ-cdnjs רק כשצריך אותן (pptxgenjs, jsPDF, pdf.js, JSZip, heic2any).
+- הספריות יושבות בתיקיית `lib/` של המאגר ונטענות משם רק כשצריך (pptxgenjs, jsPDF, pdf.js, JSZip, heic2any, Sortable). לא לטעון מ-CDN חיצוני: זה נכשל אצל המשתמש.
+- אותם קבצים מתפרסמים גם ב-artifact של Claude (index.html, האייקונים ותיקיית lib).
 - שמירת קבצים: בתוך Claude דרך `claude.use('downloads')`, מחוץ ל-Claude דרך קישור הורדה רגיל.

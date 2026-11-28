@@ -97,6 +97,9 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 #busy b{display:block;width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#busy b{animation:none}}
+#more{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:44;display:none;place-items:end center;padding:16px}
+#more .box{background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.5);border-radius:var(--r);padding:18px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(99,102,241,.6)}
+#more .btn small{display:block;font-weight:400;color:var(--muted);font-size:14px}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:45;display:none;place-items:center;padding:16px}
 #dlg .box{background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.5);border-radius:var(--r);padding:22px;max-width:380px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 40px rgba(99,102,241,.6),0 6px 0 #080920}
 #dlg p{margin:0;font-size:18px;font-weight:600}
@@ -312,7 +315,7 @@ body.typing .bar{display:none}
 
 <div class="bar" id="bar"><div class="in">
   <button class="btn primary" id="dlPptx">הורדת PowerPoint</button>
-  <button class="btn" id="dlPdf">PDF</button>
+  <button class="btn" id="dlMore">עוד הורדות</button>
   <button class="btn" id="play">הצגה</button>
 </div></div>
 
@@ -324,28 +327,30 @@ body.typing .bar{display:none}
   </div>
 </div>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTx"><div class="box"><p id="dlgTx"></p><div class="row"><button class="btn primary" id="dlgYes"></button><button class="btn" id="dlgNo"></button></div></div></div>
+<div id="more" role="dialog" aria-modal="true" aria-labelledby="moreT"><div class="box">
+  <h2 id="moreT">באיזה קובץ להוריד?</h2>
+  <button class="btn" id="dlPdf">PDF<small>לשליחה ולהדפסה, נפתח בכל מכשיר</small></button>
+  <button class="btn" id="dlVid">סרטון וידאו<small>השקפים מתחלפים לבד, מתאים לוואטסאפ ולסטטוס</small></button>
+  <button class="btn" id="dlImg">תמונות JPG<small>כל שקף כתמונה נפרדת</small></button>
+  <button class="btn" id="dlPptx2">PowerPoint<small>לעריכה במחשב, נפתח גם ב-Google Slides וב-Keynote</small></button>
+  <button class="btn small" id="moreX">סגירה</button>
+</div></div>
 <div id="busy"><div><b></b><span id="busyTx"></span></div></div>
 <div id="upd" hidden><span>יש גרסה חדשה של האפליקציה</span><button id="updGo">עדכון עכשיו</button></div>
 <div id="toast" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.10.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.11.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
-const LIBS = window.__LIBS || {
-  pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
-  jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-  pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  pdfworker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-  heic: 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js'
-};
+/* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
+const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
 const libP = {};
 function lib(k){
   if(!libP[k]) libP[k] = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = LIBS[k];
-    s.onload = res; s.onerror = () => { libP[k] = null; rej(new Error('טעינת רכיב נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.')); };
+    s.onload = res; s.onerror = () => { libP[k] = null; s.remove(); rej(new Error('טעינת רכיב נכשלה. רעננו את הדף ונסו שוב.')); };
     document.head.appendChild(s);
   });
   return libP[k];
@@ -694,7 +699,7 @@ function refresh(){ clearTimeout(asT); asT = setTimeout(() => saveProj(true), 20
   $('#ratioHint').textContent = st.ratio === 'auto' && items.length ? 'נבחר לבד: ' + ratioKey() + ', לפי צורת רוב התמונות.' : '';
   $('#pCount').textContent = slides.length ? `שקף ${cur + 1} מתוך ${slides.length}` : 'אין שקפים';
   $('#pPrev').disabled = cur <= 0; $('#pNext').disabled = cur >= slides.length - 1;
-  for(const id of ['dlPptx', 'dlPdf', 'play']) $('#' + id).disabled = !slides.length;
+  for(const id of ['dlPptx', 'dlMore', 'play']) $('#' + id).disabled = !slides.length;
 }, 60); }
 $('#pPrev').onclick = () => { cur--; refresh(); };
 $('#pNext').onclick = () => { cur++; refresh(); };
@@ -749,7 +754,7 @@ const deckName = () => safeName($('#title').value) || 'מצגת';
 async function exportPptx(){
   const S = buildSlides(); if(!S.length) return;
   try {
-    busy('טוען את מנוע ה-PowerPoint'); await lib('pptx');
+    busy('טוען את מנוע ה-PowerPoint'); await lib('jszip'); await lib('pptx');
     const R = ratioNum(), Wi = R >= 1 ? 7.5 * R : 7.5, Hi = Wi / R, PW = Math.round(Wi * 144), PH = Math.round(Hi * 144);
     const p = new PptxGenJS(); p.defineLayout({ name: 'DECK', width: Wi, height: Hi }); p.layout = 'DECK'; p.rtlMode = true; p.title = deckName();
     const c = document.createElement('canvas');
@@ -803,7 +808,52 @@ async function exportDeckPdf(){
   } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת ה-PDF נכשלה. נסו שוב.'); }
   finally { idle(); }
 }
-$('#dlPptx').onclick = exportPptx; $('#dlPdf').onclick = exportDeckPdf;
+async function slideCanvasSize(long){ const R = ratioNum(); let W = R >= 1 ? long : Math.round(long * R), H = Math.round(W / R); return [W - W % 2, H - H % 2]; }
+async function exportImages(){
+  const S = buildSlides(); if(!S.length) return;
+  try {
+    await document.fonts.ready; const [W, H] = await slideCanvasSize(1920), c = document.createElement('canvas'), out = [];
+    for(let i = 0; i < S.length; i++){ busy(`מצייר שקף ${i + 1} מתוך ${S.length}`); await tick(); drawSlide(c, S[i], W, H); out.push(await canvasBlob(c, 'image/jpeg', .92)); }
+    if(out.length === 1){ idle(); return saveFile(deckName() + '.jpg', out[0]); }
+    busy('אורז את התמונות'); await lib('jszip'); const z = new JSZip();
+    out.forEach((b, i) => z.file(`${deckName()} ${String(i + 1).padStart(2, '0')}.jpg`, b));
+    const blob = await z.generateAsync({ type: 'blob' }); idle(); await saveFile(deckName() + ' - תמונות.zip', blob);
+  } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת התמונות נכשלה. נסו שוב.'); }
+  finally { idle(); }
+}
+async function exportVideo(){   /* מקליט את השקפים בזמן אמת, עם דהייה ביניהם */
+  const S = buildSlides(); if(!S.length) return;
+  const mime = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if(!mime){ toast('הדפדפן הזה לא יודע להקליט סרטון. נסו בכרום.'); return; }
+  const sec = +st.auto || 3, total = Math.round(S.length * sec);
+  if(!await ask(`הסרטון מוקלט בזמן אמת, כל שקף ${sec} שניות. ההקלטה תימשך בערך ${total} שניות, וצריך להשאיר את האפליקציה פתוחה עד הסוף. להתחיל?`, 'כן, להקליט', 'ביטול')) return;
+  try {
+    await document.fonts.ready; const [W, H] = await slideCanvasSize(1280);
+    const c = document.createElement('canvas'), A = document.createElement('canvas'), B = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6e6 }), chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    const done = new Promise(r => rec.onstop = r), wait = ms => new Promise(r => setTimeout(r, ms)), fade = Math.min(.6, sec / 3) * 1000;
+    drawSlide(A, S[0], W, H); x.drawImage(A, 0, 0); rec.start(500);
+    for(let i = 0; i < S.length; i++){
+      busy(`מקליט שקף ${i + 1} מתוך ${S.length}. לא לסגור את האפליקציה.`);
+      const last = i === S.length - 1, hold = sec * 1000 - (last ? 0 : fade); let t0 = performance.now();
+      while(performance.now() - t0 < hold){ x.globalAlpha = 1; x.drawImage(A, 0, 0); await wait(33); }
+      if(!last){ drawSlide(B, S[i + 1], W, H); t0 = performance.now(); let t;
+        while((t = (performance.now() - t0) / fade) < 1){ x.globalAlpha = 1; x.drawImage(A, 0, 0); x.globalAlpha = t; x.drawImage(B, 0, 0); await wait(33); }
+        x.globalAlpha = 1; A.getContext('2d').drawImage(B, 0, 0); }
+    }
+    x.drawImage(A, 0, 0); await wait(150); rec.stop(); await done;
+    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm'; idle(); await saveFile(deckName() + '.' + ext, new Blob(chunks, { type: mime.split(';')[0] }));
+  } catch(e){ console.error(e); toast('הקלטת הסרטון נכשלה. נסו שוב, או הורידו PDF.'); }
+  finally { idle(); }
+}
+const moreShow = v => $('#more').style.display = v ? 'grid' : 'none';
+$('#dlMore').onclick = () => moreShow(true); $('#moreX').onclick = () => moreShow(false);
+$('#more').onclick = e => { if(e.target.id === 'more') moreShow(false); };
+$('#dlPptx').onclick = exportPptx; $('#dlPptx2').onclick = () => { moreShow(false); exportPptx(); };
+$('#dlPdf').onclick = () => { moreShow(false); exportDeckPdf(); };
+$('#dlImg').onclick = () => { moreShow(false); exportImages(); };
+$('#dlVid').onclick = () => { moreShow(false); exportVideo(); };
 
 /* ---------- הצגה ---------- */
 let pi = 0;

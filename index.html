@@ -2,10 +2,10 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>מצגת חכמה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=Frank+Ruhl+Libre:wght@500&family=Rubik:wght@700&family=Varela+Round&family=Amatic+SC:wght@700&display=swap" rel="stylesheet">
 <style>
 /* פריסה: עמודה אחת בטלפון, שתי עמודות במסך רחב (תמונות | עיצוב ותצוגה מקדימה), סרגל פעולות דביק למטה */
 :root{
@@ -61,7 +61,7 @@ header .mark::after{content:"";position:absolute;inset:6px 6px 6px 18px;border-r
 .tile .x{position:absolute;top:4px;inset-inline-end:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
 .tile .row{display:flex;gap:4px;padding:6px}
 .tile .row button{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:8px;height:34px;cursor:pointer;font-size:18px;line-height:1}
-.tile textarea{border:0;border-top:1px solid var(--line);background:var(--surface);padding:8px;width:100%;font-size:15px;line-height:1.35;resize:none;display:block;user-select:text;-webkit-user-select:text}
+.tile textarea{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);padding:8px;width:100%;font-size:15px;line-height:1.35;resize:none;display:block;user-select:text;-webkit-user-select:text}
 #bulk{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%;min-height:130px;resize:vertical;line-height:1.5}
 .sortable-ghost{opacity:.35}
 .sortable-chosen{box-shadow:0 0 0 3px var(--accent)}
@@ -104,6 +104,8 @@ header .mark::after{content:"";position:absolute;inset:6px 6px 6px 18px;border-r
 footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
 #upd{position:fixed;inset:0 0 auto 0;z-index:20;background:var(--warm);color:#1d1403;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;font-weight:700}
 #upd button{border:0;border-radius:10px;background:#1d1403;color:#fff;padding:8px 16px;min-height:40px;font-weight:700;cursor:pointer}
+body.typing .bar{display:none}
+.tile textarea:focus{outline:3px solid var(--warm);outline-offset:-3px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -168,6 +170,23 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
             <button class="chip" data-v="4:3">רגיל 4:3</button>
           </div>
         </div>
+      </section>
+
+      <section class="card">
+        <h2>כיתוב</h2>
+        <div><span class="lbl">סוג הכתב</span><div class="chips" id="capFonts"></div></div>
+        <div><span class="lbl">גודל הכתב</span>
+          <div class="chips" id="capSizes">
+            <button class="chip" data-v="s">קטן</button><button class="chip" data-v="m">רגיל</button><button class="chip" data-v="l">גדול</button><button class="chip" data-v="xl">ענק</button>
+          </div></div>
+        <div><span class="lbl">מיקום הכיתוב</span>
+          <div class="chips" id="capPoss">
+            <button class="chip" data-v="bottom">למטה</button><button class="chip" data-v="top">למעלה</button><button class="chip" data-v="middle">באמצע</button><button class="chip" data-v="right">בצד ימין</button><button class="chip" data-v="left">בצד שמאל</button>
+          </div></div>
+        <div><span class="lbl">רקע הכיתוב על התמונה</span>
+          <div class="chips" id="capStyles">
+            <button class="chip" data-v="dark">פס כהה</button><button class="chip" data-v="theme">פס בצבע הערכה</button><button class="chip" data-v="none">בלי רקע</button>
+          </div></div>
       </section>
 
       <section class="card">
@@ -240,7 +259,7 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.1.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.2.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -377,7 +396,16 @@ const LAYOUT_HINT = {
   full: 'כל תמונה ממלאת את כל השקף. ייתכן שהקצוות ייחתכו מעט.',
   framed: 'כל תמונה מוצגת בשלמותה על רקע בצבע הערכה.'
 };
-const st = { theme: 'night', layout: 'auto', ratio: '16:9' };
+const FONTS = {
+  assistant: { name: 'רגיל',    css: '"Assistant"',        w: 600, face: 'Arial' },
+  secular:   { name: 'מודגש',   css: '"Secular One"',      w: 400, face: 'Secular One' },
+  rubik:     { name: 'עבה',     css: '"Rubik"',            w: 700, face: 'Rubik' },
+  frank:     { name: 'ספרותי',  css: '"Frank Ruhl Libre"', w: 500, face: 'Frank Ruhl Libre' },
+  varela:    { name: 'עגול',    css: '"Varela Round"',     w: 400, face: 'Varela Round' },
+  amatic:    { name: 'כתב יד',  css: '"Amatic SC"',        w: 700, face: 'Amatic SC', scale: 1.4 }
+};
+const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };
+const st = { theme: 'night', layout: 'auto', ratio: '16:9', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
 let items = [], cur = 0, uid = 0;
 
 async function makeItem(p, sample){
@@ -413,39 +441,46 @@ function buildSlides(){
     if(sub) els.push({ t: 'text', text: sub, x: .1, y: .64, w: .8, h: .12, size: .048, color: onPhoto ? 'FFFFFF' : T.text, valign: 'top' });
     S.push({ els });
   }
+  const F = FONTS[st.capFont], k = SZ[st.capSize] * (F.scale || 1), pos = st.capPos, left = pos === 'left';
+  const ct = (text, x, y, w, h, size, color, o) => Object.assign({ t: 'text', text, x, y, w, h, size: size * k, color, font: st.capFont }, o);
+  const band = (els, text, y) => {   /* כיתוב על גבי התמונה */
+    if(st.capStyle === 'dark') els.push({ t: 'rect', x: 0, y, w: 1, h: .17, color: '000000', alpha: .6 });
+    else if(st.capStyle === 'theme') els.push({ t: 'rect', x: 0, y, w: 1, h: .17, color: T.bg, alpha: .88 });
+    els.push(ct(text, .05, y + .015, .9, .14, .052, st.capStyle === 'theme' ? T.text : 'FFFFFF', { shadow: st.capStyle === 'none' }));
+  };
+  const bandY = pos === 'top' ? 0 : pos === 'middle' ? .415 : .83, top = pos === 'top';
   for(let i = 0; i < items.length; i++){
     const it = items[i], ar = it.w / it.h, cap = it.caption.trim(), els = [{ t: 'bg', color: T.bg }];
     let mode = st.layout;
-    if(isLong(it)) mode = 'side';
+    if(cap && (isLong(it) || pos === 'right' || left)) mode = 'side';
     else if(mode === 'auto'){
       if(port(it)) mode = (items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) ? 'pair' : 'split';
       else mode = (ar > 2.3 || ar < 1.15) ? 'framed' : 'full';
     }
-    if(mode === 'side'){ /* טקסט ארוך: תמונה משמאל, טקסט מימין */
-      if(port(it)) els.push({ t: 'img', item: it, x: 0, y: 0, w: .42, h: 1, fit: 'cover' }, { t: 'rect', x: .42, y: 0, w: .01, h: 1, color: T.accent, alpha: 1 },
-                            { t: 'text', text: cap, x: .47, y: .08, w: .48, h: .84, size: .055, color: T.text });
-      else els.push({ t: 'img', item: it, x: .03, y: .1, w: .5, h: .8, fit: 'contain' }, { t: 'rect', x: .55, y: .3, w: .006, h: .4, color: T.accent, alpha: 1 },
-                    { t: 'text', text: cap, x: .585, y: .08, w: .385, h: .84, size: .05, color: T.text });
+    if(mode === 'side'){ /* תמונה בצד אחד, טקסט בצד השני */
+      if(port(it)) els.push({ t: 'img', item: it, x: left ? .58 : 0, y: 0, w: .42, h: 1, fit: 'cover' }, { t: 'rect', x: left ? .57 : .42, y: 0, w: .01, h: 1, color: T.accent, alpha: 1 },
+                            ct(cap, left ? .05 : .47, .08, .48, .84, .055, T.text));
+      else els.push({ t: 'img', item: it, x: left ? .47 : .03, y: .1, w: .5, h: .8, fit: 'contain' }, { t: 'rect', x: left ? .444 : .55, y: .3, w: .006, h: .4, color: T.accent, alpha: 1 },
+                    ct(cap, left ? .03 : .585, .08, .385, .84, .05, T.text));
     } else if(mode === 'full'){
       els.push({ t: 'img', item: it, x: 0, y: 0, w: 1, h: 1, fit: 'cover' });
-      if(cap) els.push({ t: 'rect', x: 0, y: .83, w: 1, h: .17, color: '000000', alpha: .6 },
-                       { t: 'text', text: cap, x: .05, y: .845, w: .9, h: .14, size: .052, color: 'FFFFFF' });
+      if(cap) band(els, cap, bandY);
     } else if(mode === 'framed'){
-      els.push({ t: 'img', item: it, x: .06, y: .07, w: .88, h: cap ? .71 : .86, fit: 'contain' });
-      if(cap) els.push({ t: 'text', text: cap, x: .08, y: .81, w: .84, h: .12, size: .05, color: T.text });
+      if(!cap || pos === 'middle'){ els.push({ t: 'img', item: it, x: .06, y: .07, w: .88, h: .86, fit: 'contain' }); if(cap) band(els, cap, .415); }
+      else els.push({ t: 'img', item: it, x: .06, y: top ? .2 : .07, w: .88, h: .71, fit: 'contain' }, ct(cap, .08, top ? .06 : .81, .84, .12, .05, T.text));
       els.push({ t: 'rect', x: .47, y: .955, w: .06, h: .008, color: T.accent, alpha: 1 });
     } else if(mode === 'split'){
       els.push({ t: 'img', item: it, x: 0, y: 0, w: .46, h: 1, fit: 'cover' },
                { t: 'rect', x: .46, y: 0, w: .54, h: 1, color: T.panel, alpha: 1 },
                { t: 'rect', x: .46, y: 0, w: .012, h: 1, color: T.accent, alpha: 1 });
-      if(cap) els.push({ t: 'text', text: cap, x: .52, y: .2, w: .42, h: .6, size: .07, color: T.text, display: true });
+      if(cap) els.push(ct(cap, .52, .12, .42, .76, .07, T.text, { valign: top ? 'top' : pos === 'bottom' ? 'bottom' : 'middle' }));
       else els.push({ t: 'text', text: String(S.length + (title ? 0 : 1)).padStart(2, '0'), x: .52, y: .3, w: .42, h: .4, size: .26, color: T.accent, display: true });
     } else { /* pair: הראשונה מימין */
-      const b = items[i + 1], cb = b.caption.trim(), any = cap || cb, h = any ? .72 : .86;
-      els.push({ t: 'img', item: it, x: .515, y: .07, w: .435, h, fit: 'cover' },
-               { t: 'img', item: b, x: .05, y: .07, w: .435, h, fit: 'cover' });
-      if(cap) els.push({ t: 'text', text: cap, x: .515, y: .81, w: .435, h: .13, size: .042, color: T.text });
-      if(cb) els.push({ t: 'text', text: cb, x: .05, y: .81, w: .435, h: .13, size: .042, color: T.text });
+      const b = items[i + 1], cb = b.caption.trim(), any = cap || cb, h = any ? .71 : .86, iy = any && top ? .2 : .07, ty = top ? .06 : .81;
+      els.push({ t: 'img', item: it, x: .515, y: iy, w: .435, h, fit: 'cover' },
+               { t: 'img', item: b, x: .05, y: iy, w: .435, h, fit: 'cover' });
+      if(cap) els.push(ct(cap, .515, ty, .435, .12, .042, T.text));
+      if(cb) els.push(ct(cb, .05, ty, .435, .12, .042, T.text));
       i++;
     }
     S.push({ els });
@@ -474,7 +509,8 @@ function wrap(ctx, text, maxW){
   return lines;
 }
 function drawText(ctx, e, W, H){
-  const fam = e.display ? '"Secular One","Assistant",Arial,sans-serif' : '"Assistant",Arial,sans-serif', wt = e.display ? 400 : 600;
+  const F = e.font && FONTS[e.font];
+  const fam = F ? F.css + ',"Assistant",Arial,sans-serif' : e.display ? '"Secular One","Assistant",Arial,sans-serif' : '"Assistant",Arial,sans-serif', wt = F ? F.w : e.display ? 400 : 600;
   let fs = e.size * H, lines;
   for(;;){
     ctx.font = `${wt} ${fs}px ${fam}`; lines = wrap(ctx, e.text, e.w * W);
@@ -484,7 +520,9 @@ function drawText(ctx, e, W, H){
   const lh = fs * 1.25, total = lines.length * lh;
   let y = e.y * H + (e.valign === 'top' ? 0 : e.valign === 'bottom' ? e.h * H - total : (e.h * H - total) / 2);
   ctx.fillStyle = '#' + e.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+  if(e.shadow){ ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = fs * .28; ctx.shadowOffsetY = fs * .05; }
   for(const l of lines){ ctx.fillText(l, (e.x + e.w / 2) * W, y + lh / 2); y += lh; }
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 }
 function drawSlide(c, s, W, H){
   c.width = W; c.height = H; const ctx = c.getContext('2d');
@@ -518,7 +556,7 @@ function renderGrid(){
     cap.oninput = () => { it.caption = cap.value; refresh(); };
     d.append(im, n, x);
     if(it.sample){ const s = document.createElement('span'); s.className = 'demo'; s.textContent = 'דוגמה'; d.appendChild(s); }
-    d.append(row, cap); g.appendChild(d);
+    d.append(cap, row); g.appendChild(d);
   });
 }
 if(window.Sortable){
@@ -551,6 +589,22 @@ for(const [k, t] of Object.entries(THEMES)){
   const i = document.createElement('i'); i.style.background = '#' + t.bg; i.style.setProperty('--sw', '#' + t.accent);
   b.append(i, t.name); $('#themes').appendChild(b);
 }
+for(const [k, f] of Object.entries(FONTS)){
+  const b = document.createElement('button'); b.className = 'chip'; b.dataset.v = k; b.textContent = f.name;
+  b.style.fontFamily = f.css + ',"Assistant",sans-serif'; b.style.fontWeight = f.w; if(f.scale) b.style.fontSize = '1.25em';
+  $('#capFonts').appendChild(b);
+}
+chips($('#capFonts'), 'capFont', () => { const f = FONTS[st.capFont]; document.fonts.load(`${f.w} 40px ${f.css}`, 'א').then(refresh, () => {}); });
+chips($('#capSizes'), 'capSize'); chips($('#capPoss'), 'capPos'); chips($('#capStyles'), 'capStyle');
+/* בזמן הקלדה: מסתירים את הסרגל התחתון ומביאים את שדה הכתיבה אל מעל המקלדת */
+const isField = el => el && el.matches && el.matches('textarea, input:not([type=file])');
+function bringUp(){ const el = document.activeElement; if(!isField(el)) return;
+  const vv = window.visualViewport, r = el.getBoundingClientRect(), vh = vv ? vv.height : innerHeight, vt = vv ? vv.offsetTop : 0;
+  const want = vt + Math.max(60, vh * .45 - r.height);
+  if(r.top > vt + vh - r.height - 20 || r.top < vt + 50 || Math.abs(r.top - want) > vh * .3) scrollBy({ top: r.top - want, behavior: 'smooth' }); }
+document.addEventListener('focusin', e => { if(isField(e.target)){ document.body.classList.add('typing'); setTimeout(bringUp, 150); setTimeout(bringUp, 500); } });
+document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+if(window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(bringUp, 50));
 chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio');
 chips($('#layouts'), 'layout', () => $('#layoutHint').textContent = LAYOUT_HINT[st.layout]);
 function applyBulk(){
@@ -587,8 +641,11 @@ async function exportPptx(){
           c.width = Math.max(1, Math.round(r.dw * k)); c.height = Math.max(1, Math.round(r.dh * k));
           c.getContext('2d').drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, 0, 0, c.width, c.height);
           sl.addImage({ data: c.toDataURL('image/jpeg', 0.9), x: r.dx / PW * Wi, y: r.dy / PH * Hi, w: r.dw / PW * Wi, h: r.dh / PH * Hi });
-        } else sl.addText(e.text, { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fontSize: Math.round(e.size * Hi * 72 * 0.9), bold: !!e.display,
-          color: e.color, align: 'center', valign: e.valign === 'top' ? 'top' : e.valign === 'bottom' ? 'bottom' : 'middle', fontFace: 'Arial', rtlMode: true, lang: 'he-IL', margin: 0, fit: 'shrink' });
+        } else { const F = e.font && FONTS[e.font];
+          const o = { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fontSize: Math.round(e.size * Hi * 72 * 0.9), bold: F ? F.w >= 700 : !!e.display,
+            color: e.color, align: 'center', valign: e.valign === 'top' ? 'top' : e.valign === 'bottom' ? 'bottom' : 'middle', fontFace: F ? F.face : 'Arial', rtlMode: true, lang: 'he-IL', margin: 0, fit: 'shrink' };
+          if(e.shadow) o.shadow = { type: 'outer', color: '000000', opacity: .85, blur: 6, offset: 2, angle: 90 };
+          sl.addText(e.text, o); }
       }
     }
     busy('אורז את הקובץ'); await tick();
@@ -760,7 +817,7 @@ async function samples(){
   renderConv();
   try { await samples(); } catch(e){ console.warn(e); }
   renderGrid(); refresh();
-  try { await Promise.all([document.fonts.load('400 40px "Secular One"', 'א'), document.fonts.load('600 40px "Assistant"', 'א')]); } catch(e){}
+  try { await Promise.all(Object.values(FONTS).map(f => document.fonts.load(`${f.w} 40px ${f.css}`, 'א'))); } catch(e){}
   refresh();
 })();
 </script>

@@ -234,6 +234,12 @@ body.typing .bar{display:none}
           </div>
           <p class="hint">באוטומטי, שתי תמונות גבוהות ברצף מתחברות לשקף אחד. כדי שכל תמונה תקבל שקף משלה, בוחרים "אחת". בכל מקרה התמונה מוצגת בשלמותה ולא נחתכת.</p>
         </div>
+        <div><span class="lbl">סוג המעבר בין שקפים</span>
+          <div class="chips" id="transs">
+            <button class="chip" data-v="none">ללא</button><button class="chip" data-v="fade">דהייה</button><button class="chip" data-v="slide">החלקה</button><button class="chip" data-v="zoom">זום</button><button class="chip" data-v="wipe">וילון</button>
+          </div>
+          <p class="hint">לחיצה על סוג מעבר מדגימה אותו בתצוגה למעלה. המעבר מופיע בהצגה, בסרטון ובקובץ ה-PowerPoint. ב-PDF ובתמונות אין מעברים.</p>
+        </div>
         <div><span class="lbl">מעבר אוטומטי בין שקפים</span>
           <div class="chips" id="autos">
             <button class="chip" data-v="0">כבוי</button><button class="chip" data-v="2">2 שניות</button><button class="chip" data-v="3">3 שניות</button><button class="chip" data-v="5">5 שניות</button><button class="chip" data-v="8">8 שניות</button><button class="chip" data-v="12">12 שניות</button><button class="chip" data-v="20">20 שניות</button>
@@ -342,7 +348,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.11.4';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.12.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -490,7 +496,7 @@ const FONTS = {
   amatic:    { name: 'כתב יד',  css: '"Gveret Levin"',     w: 400, face: 'Gveret Levin', scale: 1.15 }
 };
 const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };
-const st = { theme: 'night', layout: 'auto', ratio: 'auto', auto: '0', per: 'auto', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
+const st = { theme: 'night', layout: 'auto', ratio: 'auto', auto: '0', trans: 'fade', per: 'auto', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
 let items = [], cur = 0, uid = 0;
 
 async function makeItem(p, sample){
@@ -618,6 +624,26 @@ function imgRects(e, W, H){
   let dw = bw, dh = bh; if(sAR > bAR) dh = bw / sAR; else dw = bh * sAR;
   return { sx: 0, sy: 0, sw: iw, sh: ih, dx: bx + (bw - dw) / 2, dy: by + (bh - dh) / 2, dw, dh };
 }
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const noMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* מצייר רגע אחד במעבר בין שקף A לשקף B. dir=1 קדימה, -1 אחורה (בכיוון קריאה עברי: הבא נכנס משמאל) */
+function drawTrans(x, A, B, t, type, W, H, dir = 1){
+  x.save(); x.globalAlpha = 1;
+  if(type === 'slide'){ const o = dir * t * W; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(A, o, 0, W, H); x.drawImage(B, o - dir * W, 0, W, H); }
+  else if(type === 'zoom'){ x.drawImage(A, 0, 0, W, H); const k = .82 + .18 * t; x.globalAlpha = t; x.drawImage(B, W * (1 - k) / 2, H * (1 - k) / 2, W * k, H * k); }
+  else if(type === 'wipe'){ x.drawImage(A, 0, 0, W, H); const w = W * t; x.beginPath(); dir > 0 ? x.rect(0, 0, w, H) : x.rect(W - w, 0, w, H); x.clip(); x.drawImage(B, 0, 0, W, H); }
+  else if(type === 'none'){ x.drawImage(B, 0, 0, W, H); }
+  else { x.drawImage(A, 0, 0, W, H); x.globalAlpha = t; x.drawImage(B, 0, 0, W, H); }
+  x.restore();
+}
+const snap = c => { const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); return k; };
+function animTrans(c, A, B, type, dir, dur, done){   /* מנגן מעבר על קנבס קיים */
+  const x = c.getContext('2d'), id = c._anim = (c._anim || 0) + 1, t0 = performance.now();
+  if(type === 'none' || noMotion()){ x.drawImage(B, 0, 0); done && done(); return; }
+  const step = now => { if(c._anim !== id) return; const t = Math.min(1, (now - t0) / dur);
+    drawTrans(x, A, B, ease(t), type, c.width, c.height, dir); if(t < 1) requestAnimationFrame(step); else done && done(); };
+  requestAnimationFrame(step);
+}
 function blurCanvas(e, W, H){   /* טשטוש שעובד בכל דפדפן: מקטינים מאוד ומגדילים חזרה */
   const r = imgRects(e, W, H), k = r.dh / r.dw, a = document.createElement('canvas'), b = document.createElement('canvas');
   a.width = 20; a.height = Math.max(2, Math.round(20 * k)); a.getContext('2d').drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, 0, 0, a.width, a.height);
@@ -712,6 +738,10 @@ function refresh(){ clearTimeout(asT); asT = setTimeout(() => saveProj(true), 20
   $('#pPrev').disabled = cur <= 0; $('#pNext').disabled = cur >= slides.length - 1;
   for(const id of ['dlPptx', 'dlMore', 'play']) $('#' + id).disabled = !slides.length;
 }, 60); }
+$('#transs').addEventListener('click', e => { if(!e.target.closest('.chip')) return; setTimeout(() => {
+  const c = $('#prev'); if(slides.length < 2) return;
+  const A = snap(c), B = document.createElement('canvas'); drawSlide(B, slides[(cur + 1) % slides.length], c.width, c.height);
+  animTrans(c, A, B, st.trans, 1, 700, () => setTimeout(refresh, 450)); }, 120); });
 $('#pPrev').onclick = () => { cur--; refresh(); };
 $('#pNext').onclick = () => { cur++; refresh(); };
 $('#title').oninput = $('#sub').oninput = refresh;
@@ -744,7 +774,7 @@ function bringUp(){ const el = document.activeElement; if(!isField(el)) return;
 document.addEventListener('focusin', e => { if(isField(e.target)){ document.body.classList.add('typing'); setTimeout(bringUp, 150); setTimeout(bringUp, 500); } });
 document.addEventListener('focusout', () => document.body.classList.remove('typing'));
 if(window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(bringUp, 50));
-chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio'); chips($('#autos'), 'auto'); chips($('#pers'), 'per');
+chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio'); chips($('#autos'), 'auto'); chips($('#transs'), 'trans'); chips($('#pers'), 'per');
 chips($('#layouts'), 'layout', () => $('#layoutHint').textContent = LAYOUT_HINT[st.layout]);
 function applyBulk(){
   const raw = $('#bulk').value.replace(/\r/g, '').trim();
@@ -790,8 +820,9 @@ async function exportPptx(){
     }
     busy('אורז את הקובץ'); await tick();
     let blob = await p.write({ outputType: 'blob' });
-    if(+st.auto){   /* מוסיפים לכל שקף מעבר אוטומטי עם דהייה */
-      try { await lib('jszip'); const z = await JSZip.loadAsync(blob), tr = `<p:transition spd="med" advClick="1" advTm="${+st.auto * 1000}"><p:fade/></p:transition>`;
+    if(+st.auto || st.trans !== 'none'){   /* מוסיפים לכל שקף את סוג המעבר, ואת הזמן אם יש מעבר אוטומטי */
+      const TRX = { fade: '<p:fade/>', slide: '<p:push dir="r"/>', zoom: '<p:zoom/>', wipe: '<p:wipe dir="r"/>' };
+      try { await lib('jszip'); const z = await JSZip.loadAsync(blob), tr = `<p:transition spd="med"${+st.auto ? ` advClick="1" advTm="${+st.auto * 1000}"` : ''}>${TRX[st.trans] || ''}</p:transition>`;
         for(const n of Object.keys(z.files)) if(/^ppt\/slides\/slide\d+\.xml$/.test(n)){
           const x = await z.file(n).async('string');
           if(x.includes('</p:clrMapOvr>') && !x.includes('<p:transition')) z.file(n, x.replace('</p:clrMapOvr>', '</p:clrMapOvr>' + tr)); }
@@ -844,14 +875,14 @@ async function exportVideo(){   /* מקליט את השקפים בזמן אמת,
     const c = document.createElement('canvas'), A = document.createElement('canvas'), B = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6e6 }), chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    const done = new Promise(r => rec.onstop = r), wait = ms => new Promise(r => setTimeout(r, ms)), fade = Math.min(.6, sec / 3) * 1000;
+    const done = new Promise(r => rec.onstop = r), wait = ms => new Promise(r => setTimeout(r, ms)), tt = noMotion() ? 'none' : st.trans, fade = tt === 'none' ? 0 : Math.min(.7, sec / 3) * 1000;
     drawSlide(A, S[0], W, H); x.drawImage(A, 0, 0); rec.start(500);
     for(let i = 0; i < S.length; i++){
       busy(`מקליט שקף ${i + 1} מתוך ${S.length}. לא לסגור את האפליקציה.`);
       const last = i === S.length - 1, hold = sec * 1000 - (last ? 0 : fade); let t0 = performance.now();
       while(performance.now() - t0 < hold){ x.globalAlpha = 1; x.drawImage(A, 0, 0); await wait(33); }
       if(!last){ drawSlide(B, S[i + 1], W, H); t0 = performance.now(); let t;
-        while((t = (performance.now() - t0) / fade) < 1){ x.globalAlpha = 1; x.drawImage(A, 0, 0); x.globalAlpha = t; x.drawImage(B, 0, 0); await wait(33); }
+        while(fade && (t = (performance.now() - t0) / fade) < 1){ drawTrans(x, A, B, ease(t), tt, W, H, 1); await wait(33); }
         x.globalAlpha = 1; A.getContext('2d').drawImage(B, 0, 0); }
     }
     x.drawImage(A, 0, 0); await wait(150); rec.stop(); await done;
@@ -883,7 +914,9 @@ function plSched(){   /* מעבר אוטומטי: מתזמן את השקף הב�
   plT = setTimeout(() => plGo(1), sec * 1000);
 }
 function plGo(d){ const n = Math.max(0, Math.min(slides.length - 1, pi + d)); if(n === pi){ plSched(); return; }
-  pi = n; const c = $('#pc'); c.style.opacity = 0; setTimeout(() => { plDraw(); c.style.opacity = 1; }, 160); plSched(); }
+  const c = $('#pc'), A = snap(c); pi = n; plDraw();
+  if(A.width === c.width && A.height === c.height) animTrans(c, A, snap(c), st.trans, d > 0 ? 1 : -1, 600);
+  plSched(); }
 /* חזרה אחורה: כפתור במסך וגם כפתור החזרה של הטלפון */
 const useHist = !window.claude;
 function pushNav(n){ if(useHist) try { history.pushState({ n }, ''); } catch(e){} }

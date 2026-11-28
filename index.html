@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="theme-color" content="#0b0b14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=Frank+Ruhl+Libre:wght@500&family=Rubik:wght@700&family=Varela+Round&family=Gveret+Levin&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=Frank+Ruhl+Libre:wght@500&family=Rubik:wght@700&family=Fredoka:wght@600&family=Gveret+Levin&display=swap" rel="stylesheet">
 <style>
 /* פריסה: עמודה אחת בטלפון, שתי עמודות במסך רחב (תמונות | עיצוב ותצוגה מקדימה), סרגל פעולות דביק למטה */
 :root{
@@ -342,7 +342,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.11.2';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.11.3';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -486,7 +486,7 @@ const FONTS = {
   secular:   { name: 'מודגש',   css: '"Secular One"',      w: 400, face: 'Secular One' },
   rubik:     { name: 'עבה',     css: '"Rubik"',            w: 700, face: 'Rubik' },
   frank:     { name: 'ספרותי',  css: '"Frank Ruhl Libre"', w: 500, face: 'Frank Ruhl Libre' },
-  varela:    { name: 'עגול',    css: '"Varela Round"',     w: 400, face: 'Varela Round' },
+  varela:    { name: 'עגול',    css: '"Fredoka"',          w: 600, face: 'Fredoka' },
   amatic:    { name: 'כתב יד',  css: '"Gveret Levin"',     w: 400, face: 'Gveret Levin', scale: 1.15 }
 };
 const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };

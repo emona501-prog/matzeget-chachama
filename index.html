@@ -197,6 +197,7 @@ body.typing #fab{display:none}
 .pick{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}
 .pick input{width:52px;height:38px;border:0;padding:0;background:none;cursor:pointer}
 #bgThumb{width:90px;height:60px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
+.linkbtn{border:0;background:none;color:#7df3ff;font:inherit;text-decoration:underline;cursor:pointer;padding:4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -402,7 +403,7 @@ body.typing #fab{display:none}
     </div>
   </main>
 
-  <footer>חי אפליקציות · הקבצים נשארים במכשיר שלך ולא נשלחים לשום מקום · <span id="ver"></span></footer>
+  <footer>חי אפליקציות · הקבצים נשארים במכשיר שלך ולא נשלחים לשום מקום · <span id="ver"></span> · <button class="linkbtn" id="updCheck">עדכון</button></footer>
 </div>
 
 <button id="fab" aria-label="ייצוא, הורדה והצגה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
@@ -456,7 +457,7 @@ body.typing #fab{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.17.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.18.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -1453,22 +1454,30 @@ pvApply();
 /* ---------- עדכון גרסה: בודק מול השרת, בלי מטמון ---------- */
 $('#ver').textContent = 'גרסה ' + APP_VERSION;
 let updAt = 0;
-async function checkUpdate(){
-  if(window.claude || !/^https?:$/.test(location.protocol) || Date.now() - updAt < 60000) return;
+const verNum = v => v.split('.').map(n => +n || 0), newer = (a, b) => { const x = verNum(a), y = verNum(b); for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function goUpdate(v){   /* שומרים את העבודה ומרעננים לגרסה החדשה. הפרויקט נפתח מחדש לבד */
+  try { await saveProj(true); } catch(e){}
+  try { sessionStorage.setItem('upd', v); } catch(e){}
+  location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '&t=' + Date.now());
+}
+async function checkUpdate(force){
+  if(window.claude || !/^https?:$/.test(location.protocol)){ if(force) toast('העדכון עובד בקישור של האפליקציה בדפדפן.'); return; }
+  if(!force && Date.now() - updAt < 45000) return;
   updAt = Date.now();
   try {
     const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text();
-    const m = t.match(/APP_VERSION\s*=\s*'([^']+)'/);
-    if(!m || m[1] === APP_VERSION) return;
-    const go = () => { try { sessionStorage.setItem('upd', m[1]); } catch(e){} location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); };
+    const m = t.match(/APP_VERSION\s*=\s*'([^']+)'/), v = m && m[1];
+    if(!v || !newer(v, APP_VERSION)){ if(force) toast(`זו הגרסה האחרונה (${APP_VERSION}). שינוי שהרגע עלה מגיע תוך דקה או שתיים.`, 6000); return; }
     let tried = null; try { tried = sessionStorage.getItem('upd'); } catch(e){}
-    const working = items.some(i => !i.sample) || conv.length > 0;   /* לא מרעננים באמצע עבודה, כדי לא למחוק תמונות */
-    if(!working && tried !== m[1]) go();
-    else { $('#upd').hidden = false; $('#updGo').onclick = go; }
-  } catch(e){}
+    const busyNow = $('#busy').style.display === 'grid' || $('#player').style.display === 'flex' || $('#dlg').style.display === 'grid';
+    if(force || (!busyNow && tried !== v)) goUpdate(v);   /* עדכון אוטומטי מיד */
+    else { $('#upd').hidden = false; $('#updGo').onclick = () => goUpdate(v); }   /* באמצע פעולה, או שהעדכון האוטומטי לא הצליח: כפתור */
+  } catch(e){ if(force) toast('לא הצלחתי לבדוק עדכון. בדקו את החיבור ונסו שוב.'); }
 }
 document.addEventListener('visibilitychange', () => { if(!document.hidden) checkUpdate(); });
-setTimeout(checkUpdate, 1500);
+setInterval(() => { if(!document.hidden) checkUpdate(); }, 120000);
+$('#updCheck').onclick = () => checkUpdate(true);
+checkUpdate();
 
 /* ---------- תמונות לדוגמה, כדי שהאפליקציה תיפתח עם מצגת חיה ---------- */
 async function samples(){

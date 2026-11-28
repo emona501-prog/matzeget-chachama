@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0b14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=Frank+Ruhl+Libre:wght@500&family=Rubik:wght@700&family=Varela+Round&family=Amatic+SC:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=Frank+Ruhl+Libre:wght@500&family=Rubik:wght@700&family=Varela+Round&family=Gveret+Levin&display=swap" rel="stylesheet">
 <style>
 /* פריסה: עמודה אחת בטלפון, שתי עמודות במסך רחב (תמונות | עיצוב ותצוגה מקדימה), סרגל פעולות דביק למטה */
 :root{
@@ -266,7 +266,7 @@ body.typing .bar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.3.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.3.1';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -409,7 +409,7 @@ const FONTS = {
   rubik:     { name: 'עבה',     css: '"Rubik"',            w: 700, face: 'Rubik' },
   frank:     { name: 'ספרותי',  css: '"Frank Ruhl Libre"', w: 500, face: 'Frank Ruhl Libre' },
   varela:    { name: 'עגול',    css: '"Varela Round"',     w: 400, face: 'Varela Round' },
-  amatic:    { name: 'כתב יד',  css: '"Amatic SC"',        w: 700, face: 'Amatic SC', scale: 1.4 }
+  amatic:    { name: 'כתב יד',  css: '"Gveret Levin"',     w: 400, face: 'Gveret Levin', scale: 1.15 }
 };
 const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };
 const st = { theme: 'night', layout: 'auto', ratio: '16:9', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };

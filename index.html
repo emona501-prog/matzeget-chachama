@@ -215,7 +215,7 @@ body.typing .bar{display:none}
           <div class="chips" id="pers">
             <button class="chip" data-v="auto">אוטומטי</button><button class="chip" data-v="1">אחת</button><button class="chip" data-v="2">שתיים</button><button class="chip" data-v="3">שלוש</button><button class="chip" data-v="4">ארבע</button>
           </div>
-          <p class="hint">באוטומטי, שתי תמונות גבוהות ברצף מתחברות לשקף אחד. כדי שכל תמונה תקבל שקף משלה, בוחרים "אחת".</p>
+          <p class="hint">באוטומטי, שתי תמונות גבוהות ברצף מתחברות לשקף אחד. כדי שכל תמונה תקבל שקף משלה, בוחרים "אחת". בכל מקרה התמונה מוצגת בשלמותה ולא נחתכת.</p>
         </div>
         <div><span class="lbl">מעבר אוטומטי בין שקפים</span>
           <div class="chips" id="autos">
@@ -312,7 +312,7 @@ body.typing .bar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.8.1';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.9.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -453,7 +453,7 @@ const THEMES = {
   sand:   { name: 'חול',  bg: 'F1E7D6', panel: 'E2D2B8', text: '2E2A24', accent: 'B4532A' }
 };
 const LAYOUT_HINT = {
-  auto: 'תמונה רחבה ממלאת את השקף, תמונה גבוהה מקבלת שקף חצוי, ושתי תמונות גבוהות ברצף מתחברות לשקף אחד. טקסט ארוך מסתדר תמיד לצד התמונה.',
+  auto: 'כל תמונה מוצגת בשלמותה לפי הצורה שלה. תמונה שמתאימה לשקף ממלאת אותו, ותמונה גבוהה או מרובעת מוצגת במרכז על רקע מטושטש של עצמה. טקסט ארוך מסתדר לצד התמונה.',
   full: 'כל תמונה ממלאת את כל השקף. ייתכן שהקצוות ייחתכו מעט.',
   framed: 'כל תמונה מוצגת בשלמותה על רקע בצבע הערכה.'
 };
@@ -535,8 +535,9 @@ function buildSlides(){
     let mode = st.layout;
     if(cap && (isLong(it) || pos === 'right' || left)) mode = 'side';
     else if(mode === 'auto'){
-      if(port(it)) mode = (st.per === 'auto' && items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) ? 'pair' : 'split';
-      else mode = (ar > 2.3 || ar < 1.15) ? 'framed' : 'full';
+      const rel = ar / R;   /* כמה צורת התמונה קרובה לצורת השקף */
+      if(port(it) && st.per === 'auto' && items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) mode = 'pair';
+      else mode = (rel > .88 && rel < 1.14) ? 'full' : (port(it) && cap) ? 'split' : 'fit';
     }
     if(mode === 'side'){ /* תמונה בצד אחד, טקסט בצד השני */
       if(port(it)) els.push({ t: 'img', item: it, x: left ? .58 : 0, y: 0, w: .42, h: 1, fit: 'cover' }, { t: 'rect', x: left ? .57 : .42, y: 0, w: .01, h: 1, color: T.accent, alpha: 1 },
@@ -550,16 +551,18 @@ function buildSlides(){
       if(!cap || pos === 'middle'){ els.push(...lift({ t: 'img', item: it, x: .06, y: .07, w: .88, h: .86, fit: 'contain' })); if(cap) band(els, cap, .415); }
       else els.push(...lift({ t: 'img', item: it, x: .06, y: top ? .2 : .07, w: .88, h: .71, fit: 'contain' }), ct(cap, .08, top ? .06 : .81, .84, .12, .05, T.text));
       els.push({ t: 'rect', x: .47, y: .955, w: .06, h: .008, color: T.accent, alpha: 1 });
-    } else if(mode === 'split'){
-      els.push({ t: 'img', item: it, x: 0, y: 0, w: .46, h: 1, fit: 'cover' },
-               { t: 'rect', x: .46, y: 0, w: .54, h: 1, color: T.panel, alpha: 1 },
-               { t: 'rect', x: .46, y: 0, w: .012, h: 1, color: T.accent, alpha: 1 });
-      if(cap) els.push(ct(cap, .52, .12, .42, .76, .07, T.text, { valign: top ? 'top' : pos === 'bottom' ? 'bottom' : 'middle' }));
-      else els.push({ t: 'text', text: String(S.length + (title ? 0 : 1)).padStart(2, '0'), x: .52, y: .3, w: .42, h: .4, size: .26, color: T.accent, display: true });
+    } else if(mode === 'fit'){   /* התמונה כולה במרכז, על רקע מטושטש של עצמה */
+      els.push({ t: 'img', item: it, x: 0, y: 0, w: 1, h: 1, fit: 'cover', blur: true }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: .42 });
+      if(!cap || pos === 'middle'){ els.push(...lift({ t: 'img', item: it, x: .04, y: .05, w: .92, h: .9, fit: 'contain' })); if(cap) band(els, cap, .415); }
+      else els.push(...lift({ t: 'img', item: it, x: .04, y: top ? .19 : .05, w: .92, h: .76, fit: 'contain' }), ct(cap, .06, top ? .04 : .83, .88, .13, .05, 'FFFFFF', { shadow: true }));
+    } else if(mode === 'split'){   /* תמונה גבוהה שלמה בצד אחד, כיתוב בצד השני */
+      els.push({ t: 'rect', x: .5, y: 0, w: .5, h: 1, color: T.panel, alpha: 1 }, { t: 'rect', x: .5, y: 0, w: .012, h: 1, color: T.accent, alpha: 1 },
+               ...lift({ t: 'img', item: it, x: .03, y: .06, w: .44, h: .88, fit: 'contain' }),
+               ct(cap, .55, .12, .41, .76, .07, T.text, { valign: top ? 'top' : pos === 'bottom' ? 'bottom' : 'middle' }));
     } else { /* pair: הראשונה מימין */
       const b = items[i + 1], cb = b.caption.trim(), any = cap || cb, h = any ? .71 : .86, iy = any && top ? .2 : .07, ty = top ? .06 : .81;
-      els.push(...lift({ t: 'img', item: it, x: .515, y: iy, w: .435, h, fit: 'cover' }),
-               ...lift({ t: 'img', item: b, x: .05, y: iy, w: .435, h, fit: 'cover' }));
+      els.push(...lift({ t: 'img', item: it, x: .515, y: iy, w: .435, h, fit: 'contain' }),
+               ...lift({ t: 'img', item: b, x: .05, y: iy, w: .435, h, fit: 'contain' }));
       if(cap) els.push(ct(cap, .515, ty, .435, .12, .042, T.text));
       if(cb) els.push(ct(cb, .05, ty, .435, .12, .042, T.text));
       i++;
@@ -576,6 +579,12 @@ function imgRects(e, W, H){
   }
   let dw = bw, dh = bh; if(sAR > bAR) dh = bw / sAR; else dw = bh * sAR;
   return { sx: 0, sy: 0, sw: iw, sh: ih, dx: bx + (bw - dw) / 2, dy: by + (bh - dh) / 2, dw, dh };
+}
+function blurCanvas(e, W, H){   /* טשטוש שעובד בכל דפדפן: מקטינים מאוד ומגדילים חזרה */
+  const r = imgRects(e, W, H), k = r.dh / r.dw, a = document.createElement('canvas'), b = document.createElement('canvas');
+  a.width = 20; a.height = Math.max(2, Math.round(20 * k)); a.getContext('2d').drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, 0, 0, a.width, a.height);
+  b.width = 320; b.height = Math.max(2, Math.round(320 * k)); const x = b.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(a, 0, 0, b.width, b.height); return b;
 }
 function wrap(ctx, text, maxW){
   const lines = [];
@@ -612,7 +621,7 @@ function drawSlide(c, s, W, H){
   for(const e of s.els){
     if(e.t === 'bg'){ ctx.fillStyle = '#' + e.color; ctx.fillRect(0, 0, W, H); }
     else if(e.t === 'rect'){ ctx.globalAlpha = e.alpha; ctx.fillStyle = '#' + e.color; ctx.fillRect(e.x * W, e.y * H, e.w * W, e.h * H); ctx.globalAlpha = 1; }
-    else if(e.t === 'img'){ const r = imgRects(e, W, H); ctx.drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh); }
+    else if(e.t === 'img'){ const r = imgRects(e, W, H); if(e.blur){ ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(blurCanvas(e, W, H), r.dx, r.dy, r.dw, r.dh); } else ctx.drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh); }
     else drawText(ctx, e, W, H);
   }
 }
@@ -720,6 +729,7 @@ async function exportPptx(){
         else if(e.t === 'rect') sl.addShape('rect', { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fill: { color: e.color, transparency: Math.round((1 - e.alpha) * 100) }, line: { color: e.color, width: 0, transparency: 100 } });
         else if(e.t === 'img'){
           const r = imgRects(e, PW, PH), k = Math.min(1, r.sw / r.dw);
+          if(e.blur){ sl.addImage({ data: blurCanvas(e, PW, PH).toDataURL('image/jpeg', 0.85), x: r.dx / PW * Wi, y: r.dy / PH * Hi, w: r.dw / PW * Wi, h: r.dh / PH * Hi }); continue; }
           c.width = Math.max(1, Math.round(r.dw * k)); c.height = Math.max(1, Math.round(r.dh * k));
           c.getContext('2d').drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, 0, 0, c.width, c.height);
           sl.addImage({ data: c.toDataURL('image/jpeg', 0.9), x: r.dx / PW * Wi, y: r.dy / PH * Hi, w: r.dw / PW * Wi, h: r.dh / PH * Hi });

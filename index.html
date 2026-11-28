@@ -342,7 +342,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.11.3';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.11.4';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -571,8 +571,12 @@ function buildSlides(){
       if(!tall && port(it) && st.per === 'auto' && items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) mode = 'pair';
       else mode = (rel > .88 && rel < 1.14) ? 'full' : (port(it) && cap) ? 'split' : 'fit';
     }
-    if(tall && (mode === 'side' || mode === 'split')) mode = 'fit';   /* בשקף לאורך אין מקום לצד: הטקסט יורד מתחת לתמונה */
-    if(mode === 'side'){ /* תמונה בצד אחד, טקסט בצד השני */
+    const sideAsked = pos === 'right' || left;
+    if(tall && (mode === 'split' || (mode === 'side' && !sideAsked))) mode = 'fit';   /* בשקף לאורך: טקסט ארוך יורד מתחת לתמונה, אלא אם ביקשו במפורש צד */
+    if(mode === 'side' && tall){   /* שקף לאורך: תמונה צרה בצד אחד, עמודת טקסט בצד השני */
+      els.push(...lift({ t: 'img', item: it, x: left ? .4 : .03, y: .05, w: .57, h: .9, fit: 'contain' }), { t: 'rect', x: left ? .385 : .615, y: .3, w: .006, h: .4, color: T.accent, alpha: 1 },
+               ...cp(cap, left ? .03 : .64, .08, .33, .84, .06, false));
+    } else if(mode === 'side'){ /* תמונה בצד אחד, טקסט בצד השני */
       if(port(it)) els.push({ t: 'img', item: it, x: left ? .58 : 0, y: 0, w: .42, h: 1, fit: 'cover' }, { t: 'rect', x: left ? .57 : .42, y: 0, w: .01, h: 1, color: T.accent, alpha: 1 },
                             ...cp(cap, left ? .05 : .47, .08, .48, .84, .055, false));
       else els.push({ t: 'img', item: it, x: left ? .47 : .03, y: .1, w: .5, h: .8, fit: 'contain' }, { t: 'rect', x: left ? .444 : .55, y: .3, w: .006, h: .4, color: T.accent, alpha: 1 },

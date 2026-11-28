@@ -102,6 +102,8 @@ header .mark::after{content:"";position:absolute;inset:6px 6px 6px 18px;border-r
 #player .ctl button{background:#222;color:#fff;border:1px solid #444;border-radius:10px;min-height:44px;padding:8px 18px;font-weight:700;cursor:pointer}
 #player .ctl span{min-width:80px;text-align:center;font-variant-numeric:tabular-nums}
 footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
+#upd{position:fixed;inset:0 0 auto 0;z-index:20;background:var(--warm);color:#1d1403;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;font-weight:700}
+#upd button{border:0;border-radius:10px;background:#1d1403;color:#fff;padding:8px 16px;min-height:40px;font-weight:700;cursor:pointer}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -216,7 +218,7 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
     </div>
   </main>
 
-  <footer>חי אפליקציות · הקבצים נשארים במכשיר שלך ולא נשלחים לשום מקום</footer>
+  <footer>חי אפליקציות · הקבצים נשארים במכשיר שלך ולא נשלחים לשום מקום · <span id="ver"></span></footer>
 </div>
 
 <div class="bar" id="bar"><div class="in">
@@ -232,11 +234,13 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
   </div>
 </div>
 <div id="busy"><div><b></b><span id="busyTx"></span></div></div>
+<div id="upd" hidden><span>יש גרסה חדשה של האפליקציה</span><button id="updGo">עדכון עכשיו</button></div>
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
+const APP_VERSION = '1.1.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -720,6 +724,26 @@ addEventListener('dragover', e => { if(hasFiles(e)){ e.preventDefault(); dz().cl
 addEventListener('dragleave', e => { if(!e.relatedTarget) dz().classList.remove('over'); });
 addEventListener('drop', e => { if(hasFiles(e)){ e.preventDefault(); dz().classList.remove('over'); take(e.dataTransfer.files); } });
 addEventListener('paste', e => { const fs = e.clipboardData && e.clipboardData.files; if(fs && fs.length){ e.preventDefault(); take(fs); } });
+
+/* ---------- עדכון גרסה: בודק מול השרת, בלי מטמון ---------- */
+$('#ver').textContent = 'גרסה ' + APP_VERSION;
+let updAt = 0;
+async function checkUpdate(){
+  if(window.claude || !/^https?:$/.test(location.protocol) || Date.now() - updAt < 60000) return;
+  updAt = Date.now();
+  try {
+    const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/APP_VERSION\s*=\s*'([^']+)'/);
+    if(!m || m[1] === APP_VERSION) return;
+    const go = () => { try { sessionStorage.setItem('upd', m[1]); } catch(e){} location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); };
+    let tried = null; try { tried = sessionStorage.getItem('upd'); } catch(e){}
+    const working = items.some(i => !i.sample) || conv.length > 0;   /* לא מרעננים באמצע עבודה, כדי לא למחוק תמונות */
+    if(!working && tried !== m[1]) go();
+    else { $('#upd').hidden = false; $('#updGo').onclick = go; }
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkUpdate(); });
+setTimeout(checkUpdate, 1500);
 
 /* ---------- תמונות לדוגמה, כדי שהאפליקציה תיפתח עם מצגת חיה ---------- */
 async function samples(){

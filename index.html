@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מצגת חכמה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+/* פריסה: עמודה אחת בטלפון, שתי עמודות במסך רחב (תמונות | עיצוב ותצוגה מקדימה), סרגל פעולות דביק למטה */
+:root{
+  --bg:#f1f4f3; --surface:#ffffff; --ink:#17222b; --muted:#5a6973; --line:#d3dbde;
+  --accent:#0b7a75; --accent-ink:#ffffff; --warm:#d98a1c; --danger:#b3372c;
+  --font-display:"Secular One","Assistant",Arial,sans-serif;
+  --font-body:"Assistant","Heebo",Arial,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f171c; --surface:#18232a; --ink:#e9eef0; --muted:#9aa9b2; --line:#2c3b44;
+    --accent:#3fbfb5; --accent-ink:#06211f; --warm:#f0b759; --danger:#ef8273; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f171c; --surface:#18232a; --ink:#e9eef0; --muted:#9aa9b2; --line:#2c3b44;
+  --accent:#3fbfb5; --accent-ink:#06211f; --warm:#f0b759; --danger:#ef8273; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.5;padding-bottom:96px}
+button,input,select{font:inherit;color:inherit}
+h1,h2{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:26px}
+h2{font-size:19px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px 0 14px}
+header .mark{width:38px;height:30px;border-radius:7px;background:var(--accent);position:relative;flex:none}
+header .mark::after{content:"";position:absolute;inset:6px 6px 6px 18px;border-radius:3px;background:var(--warm)}
+.tabs{display:flex;gap:6px;margin-inline-start:auto;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:transparent;padding:8px 16px;border-radius:999px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.cols{display:grid;gap:16px}
+@media (min-width:900px){.cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.hint{color:var(--muted);font-size:15px;margin:0}
+.drop{border:2px dashed var(--accent);border-radius:var(--r);padding:22px 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.drop.over{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:48px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:6px 12px;min-height:38px;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head .grow{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.tile{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tile img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;pointer-events:none}
+.tile .num{position:absolute;top:6px;inset-inline-start:6px;background:var(--ink);color:var(--bg);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:14px;font-weight:700;padding:0 6px;font-variant-numeric:tabular-nums}
+.tile .demo{position:absolute;top:40px;inset-inline-start:6px;background:var(--warm);color:#1d1403;border-radius:6px;font-size:12px;font-weight:700;padding:1px 7px}
+.tile .x{position:absolute;top:4px;inset-inline-end:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
+.tile .row{display:flex;gap:4px;padding:6px}
+.tile .row button{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:8px;height:34px;cursor:pointer;font-size:18px;line-height:1}
+.tile textarea{border:0;border-top:1px solid var(--line);background:var(--surface);padding:8px;width:100%;font-size:15px;line-height:1.35;resize:none;display:block;user-select:text;-webkit-user-select:text}
+#bulk{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%;min-height:130px;resize:vertical;line-height:1.5}
+.sortable-ghost{opacity:.35}
+.sortable-chosen{box-shadow:0 0 0 3px var(--accent)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label,.lbl{font-weight:700;font-size:15px}
+.field input,.field select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px 6px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;min-height:42px}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.chip i{width:26px;height:18px;border-radius:4px;border:1px solid rgba(128,128,128,.5);display:block;position:relative;overflow:hidden}
+.chip i::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--sw)}
+.stage{background:#000;border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:auto}
+.nav{display:flex;align-items:center;justify-content:center;gap:12px}
+.nav span{min-width:110px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bar{position:fixed;inset:auto 0 0 0;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar .in{max-width:1120px;margin:0 auto;display:flex;gap:8px}
+.bar .btn{flex:1;padding:12px 8px}
+.bar .btn.primary{flex:2}
+.files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.files li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);touch-action:pan-y}
+.files .kind{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--accent);color:var(--accent-ink)}
+.files .kind.pdf{background:var(--danger);color:#fff}
+.files .kind.other{background:var(--muted);color:var(--bg)}
+.files .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.files button{border:0;background:transparent;font-size:18px;cursor:pointer;width:34px;height:34px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toast{position:fixed;inset:auto 16px 96px 16px;margin:0 auto;max-width:520px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:30;display:none;text-align:center}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:none;place-items:center;padding:16px}
+#busy div{background:var(--surface);border-radius:var(--r);padding:22px 26px;text-align:center;max-width:340px;font-weight:700}
+#busy b{display:block;width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#busy b{animation:none}}
+#player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+#player .scr{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+#player canvas{max-width:100%;max-height:100%;display:block}
+#player .ctl{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;color:#fff}
+#player .ctl button{background:#222;color:#fff;border:1px solid #444;border-radius:10px;min-height:44px;padding:8px 18px;font-weight:700;cursor:pointer}
+#player .ctl span{min-width:80px;text-align:center;font-variant-numeric:tabular-nums}
+footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark" aria-hidden="true"></span>
+    <h1>מצגת חכמה</h1>
+    <div class="tabs" role="tablist">
+      <button id="tabDeck" role="tab" aria-selected="true">מצגת</button>
+      <button id="tabConv" role="tab" aria-selected="false">המרת קבצים</button>
+    </div>
+  </header>
+
+  <!-- ===== מצגת ===== -->
+  <main id="deck" class="cols">
+    <div class="stack">
+      <section class="drop" id="dropDeck">
+        <h2>זורקים לכאן תמונות ומקבלים מצגת</h2>
+        <p class="hint">תמונות מכל סוג וגם קובצי PDF. כל עמוד ב-PDF הופך לשקף. אפשר לזרוק גם קובץ טקסט, והוא יתחלק בין התמונות.</p>
+        <button class="btn primary" id="pickDeck">בחירת קבצים</button>
+        <input type="file" id="fileDeck" multiple hidden accept="image/*,application/pdf,.pdf,.heic,.heif,.txt,text/plain">
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2 class="grow">סדר השקפים</h2>
+          <button class="btn small" id="clearAll">ניקוי הכול</button>
+        </div>
+        <p class="hint">לחיצה ארוכה על תמונה וגרירה משנה את המקום שלה. אפשר גם בחיצים. מתחת לכל תמונה אפשר לכתוב כיתוב.</p>
+        <div class="grid" id="grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>טקסט לכל התמונות</h2>
+        <p class="hint">מדביקים כאן את כל הטקסט. כל קטע הולך לתמונה הבאה בתור: הקטע הראשון לתמונה 1, השני לתמונה 2 וכן הלאה. מפרידים בין קטעים בשורה ריקה. אם אין שורות ריקות, כל שורה היא קטע.</p>
+        <label class="lbl" for="bulk">הטקסט</label>
+        <textarea id="bulk" placeholder="קטע לתמונה הראשונה
+
+קטע לתמונה השנייה"></textarea>
+        <button class="btn" id="bulkGo">חלוקת הטקסט לתמונות</button>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>עיצוב</h2>
+        <div class="field"><label for="title">כותרת המצגת</label><input id="title" value="המצגת שלי" placeholder="בלי כותרת לא יהיה שקף פתיחה"></div>
+        <div class="field"><label for="sub">שורת משנה</label><input id="sub" placeholder="לדוגמה: תאריך או שם האירוע"></div>
+        <div><span class="lbl">ערכת צבעים</span><div class="chips" id="themes"></div></div>
+        <div><span class="lbl">סידור התמונות</span>
+          <div class="chips" id="layouts">
+            <button class="chip" data-v="auto">חכם</button>
+            <button class="chip" data-v="full">מסך מלא</button>
+            <button class="chip" data-v="framed">ממוסגר</button>
+          </div>
+          <p class="hint" id="layoutHint"></p>
+        </div>
+        <div><span class="lbl">יחס מסך</span>
+          <div class="chips" id="ratios">
+            <button class="chip" data-v="16:9">רחב 16:9</button>
+            <button class="chip" data-v="4:3">רגיל 4:3</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>תצוגה מקדימה</h2>
+        <div class="stage"><canvas id="prev" width="960" height="540"></canvas></div>
+        <div class="nav">
+          <button class="btn small" id="pPrev">הקודם</button>
+          <span id="pCount"></span>
+          <button class="btn small" id="pNext">הבא</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===== המרה ===== -->
+  <main id="conv" class="cols" hidden>
+    <div class="stack">
+      <section class="drop" id="dropConv">
+        <h2>המרת קבצים</h2>
+        <p class="hint">תמונות ל-PDF, PDF לתמונות, או החלפת סוג התמונה. אפשר לערבב כמה קבצים יחד.</p>
+        <button class="btn primary" id="pickConv">בחירת קבצים</button>
+        <input type="file" id="fileConv" multiple hidden accept="image/*,application/pdf,.pdf,.heic,.heif">
+      </section>
+      <section class="card">
+        <div class="head"><h2 class="grow">הקבצים שנבחרו</h2><button class="btn small" id="convClear">ניקוי</button></div>
+        <p class="hint" id="convEmpty">עדיין לא נבחרו קבצים.</p>
+        <ul class="files" id="convList"></ul>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="card">
+        <h2>למה להמיר</h2>
+        <div class="two">
+          <div class="field"><label for="outFmt">סוג הקובץ החדש</label>
+            <select id="outFmt">
+              <option value="pdf">PDF אחד</option>
+              <option value="jpg">תמונות JPG</option>
+              <option value="png">תמונות PNG</option>
+              <option value="webp">תמונות WEBP</option>
+            </select></div>
+          <div class="field" id="pageWrap"><label for="pageSize">גודל העמוד</label>
+            <select id="pageSize"><option value="a4">A4</option><option value="fit">לפי התמונה</option></select></div>
+        </div>
+        <p class="hint" id="convHint"></p>
+        <button class="btn primary" id="convGo" disabled>המרה והורדה</button>
+        <button class="btn" id="convToDeck" disabled>הוספת הקבצים למצגת</button>
+      </section>
+    </div>
+  </main>
+
+  <footer>חי אפליקציות · הקבצים נשארים במכשיר שלך ולא נשלחים לשום מקום</footer>
+</div>
+
+<div class="bar" id="bar"><div class="in">
+  <button class="btn primary" id="dlPptx">הורדת PowerPoint</button>
+  <button class="btn" id="dlPdf">PDF</button>
+  <button class="btn" id="play">הצגה</button>
+</div></div>
+
+<div id="player" role="dialog" aria-label="הצגת המצגת">
+  <div class="scr" id="scr"><canvas id="pc"></canvas></div>
+  <div class="ctl">
+    <button id="plPrev">הקודם</button><span id="plCount"></span><button id="plNext">הבא</button><button id="plClose">סגירה</button>
+  </div>
+</div>
+<div id="busy"><div><b></b><span id="busyTx"></span></div></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const LIBS = window.__LIBS || {
+  pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
+  jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfworker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+  heic: 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js'
+};
+const libP = {};
+function lib(k){
+  if(!libP[k]) libP[k] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = LIBS[k];
+    s.onload = res; s.onerror = () => { libP[k] = null; rej(new Error('טעינת רכיב נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.')); };
+    document.head.appendChild(s);
+  });
+  return libP[k];
+}
+
+/* ---------- הודעות ---------- */
+let toastT;
+function toast(m, ms = 4200){ const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
+function busy(m){ $('#busyTx').textContent = m; $('#busy').style.display = 'grid'; }
+function idle(){ $('#busy').style.display = 'none'; }
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+/* ---------- שמירת קובץ ---------- */
+async function saveFile(name, blob){
+  if(window.claude && window.claude.use){
+    const d = await window.claude.use('downloads').catch(() => null);
+    if(!d){ toast('אי אפשר לשמור קבצים בתצוגה הזו. פתחו את האפליקציה בדפדפן.'); return; }
+    try { await d.save({ filename: name, data: blob }); toast('הקובץ נשמר: ' + name); }
+    catch(e){
+      if(e && e.code === 'declined') return;
+      if(e && e.code === 'host_unavailable') toast('האפליקציה הזו לא יכולה לשמור קבצים. פתחו את הדף בדפדפן כדי להוריד.', 7000);
+      else if(e && e.code === 'rate_limited') toast('יש כבר חלון שמירה פתוח. סגרו אותו ונסו שוב.');
+      else toast('השמירה לא הצליחה. נסו שוב.');
+    }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  toast('הקובץ יורד: ' + name);
+}
+const safeName = s => (s || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60);
+
+/* ---------- קריאת קבצים: כל קובץ הופך לרשימת תמונות ---------- */
+const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const ext = n => (n.split('.').pop() || '').toLowerCase();
+function kindOf(f){
+  const e = ext(f.name);
+  if(f.type === 'application/pdf' || e === 'pdf') return 'pdf';
+  if(f.type.startsWith('image/') || ['jpg','jpeg','png','gif','webp','bmp','svg','avif','heic','heif','ico','jfif','tif','tiff'].includes(e)) return 'image';
+  return 'other';
+}
+const canvasBlob = (c, mime, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('enc')), mime, q));
+
+async function loadDrawable(blob){
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch(e){}
+  const url = URL.createObjectURL(blob);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    return { el: im, width: im.naturalWidth || 1600, height: im.naturalHeight || 1200 };
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+}
+async function normalize(blob, o){
+  const src = await loadDrawable(blob);
+  const k = Math.min(1, o.max / Math.max(src.width, src.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k));
+  const x = c.getContext('2d');
+  if(o.mime === 'image/jpeg'){ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+  x.drawImage(src.el || src, 0, 0, c.width, c.height);
+  if(src.close) src.close();
+  return { blob: await canvasBlob(c, o.mime, o.q), w: c.width, h: c.height };
+}
+async function imageFile(file, o){
+  try { return await normalize(file, o); }
+  catch(e){
+    if(!['heic','heif'].includes(ext(file.name)) && !/hei[cf]/.test(file.type)) throw e;
+    await lib('heic');
+    const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+    return await normalize(Array.isArray(out) ? out[0] : out, o);
+  }
+}
+async function pdfPages(file, o, onPage){
+  await lib('pdfjs'); await lib('pdfworker');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfworker;
+  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
+  for(let i = 1; i <= doc.numPages; i++){
+    onPage && onPage(i, doc.numPages);
+    const page = await doc.getPage(i);
+    const v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(3, o.max / Math.max(v1.width, v1.height)) });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: x, viewport: vp }).promise;
+    out.push({ blob: await canvasBlob(c, o.mime, o.q), w: c.width, h: c.height });
+    page.cleanup(); await tick();
+  }
+  doc.destroy();
+  return out;
+}
+/* מחזיר {pics:[{blob,w,h,name}], failed:[שמות]} */
+async function expand(files, o, label){
+  const pics = [], failed = [];
+  for(let i = 0; i < files.length; i++){
+    const f = files[i], base = f.name.replace(/\.[^.]+$/, ''), k = kindOf(f);
+    busy(`${label} ${i + 1} מתוך ${files.length}`); await tick();
+    try {
+      if(k === 'pdf'){
+        const pg = await pdfPages(f, o, (p, n) => busy(`${label}: ${f.name}, עמוד ${p} מתוך ${n}`));
+        pg.forEach((p, j) => pics.push({ ...p, name: pg.length > 1 ? `${base} ${String(j + 1).padStart(2, '0')}` : base }));
+      } else {
+        pics.push({ ...(await imageFile(f, o)), name: base });   /* גם סוג לא מוכר מקבל ניסיון קריאה כתמונה */
+      }
+    } catch(e){ console.warn(f.name, e); failed.push(f.name); }
+  }
+  return { pics, failed };
+}
+function reportFailed(failed){ if(failed.length) toast('לא הצלחתי לקרוא: ' + failed.join(', ') + '. אפשר לנסות לשמור את הקובץ כתמונה או כ-PDF ולהוסיף שוב.', 8000); }
+
+/* ---------- מצב המצגת ---------- */
+const THEMES = {
+  night:  { name: 'לילה', bg: '0F1B2D', panel: '1B2D4F', text: 'F4F1E8', accent: 'E9B44C' },
+  clean:  { name: 'נקי',  bg: 'FFFFFF', panel: 'EAF0F5', text: '1B2733', accent: '1F6FEB' },
+  forest: { name: 'יער',  bg: '16302B', panel: '23483F', text: 'F2EFE6', accent: '9BC53D' },
+  wine:   { name: 'יין',  bg: '3B0D1F', panel: '571833', text: 'FBEFE9', accent: 'F2A65A' },
+  sand:   { name: 'חול',  bg: 'F1E7D6', panel: 'E2D2B8', text: '2E2A24', accent: 'B4532A' }
+};
+const LAYOUT_HINT = {
+  auto: 'תמונה רחבה ממלאת את השקף, תמונה גבוהה מקבלת שקף חצוי, ושתי תמונות גבוהות ברצף מתחברות לשקף אחד. טקסט ארוך מסתדר תמיד לצד התמונה.',
+  full: 'כל תמונה ממלאת את כל השקף. ייתכן שהקצוות ייחתכו מעט.',
+  framed: 'כל תמונה מוצגת בשלמותה על רקע בצבע הערכה.'
+};
+const st = { theme: 'night', layout: 'auto', ratio: '16:9' };
+let items = [], cur = 0, uid = 0;
+
+async function makeItem(p, sample){
+  const url = URL.createObjectURL(p.blob), img = new Image();
+  img.src = url; await img.decode();
+  return { id: 'i' + (++uid), url, img, w: img.naturalWidth, h: img.naturalHeight, caption: p.caption || '', sample: !!sample };
+}
+async function addToDeck(files){
+  if(!files.length) return;
+  try {
+    const { pics, failed } = await expand(files, { max: 2400, mime: 'image/jpeg', q: 0.9 }, 'קורא קובץ');
+    if(pics.length){
+      if(items.some(i => i.sample)){ items.filter(i => i.sample).forEach(i => URL.revokeObjectURL(i.url)); items = items.filter(i => !i.sample); }
+      for(const p of pics) items.push(await makeItem(p));
+      renderGrid(); refresh();
+      toast(pics.length === 1 ? 'נוספה תמונה אחת' : `נוספו ${pics.length} תמונות`);
+    }
+    reportFailed(failed);
+  } catch(e){ toast(e.message || 'משהו השתבש בקריאת הקבצים'); }
+  finally { idle(); }
+}
+
+/* ---------- בניית השקפים (מודל אחד לתצוגה, ל-PDF ול-PowerPoint) ---------- */
+function buildSlides(){
+  const T = THEMES[st.theme], S = [], title = $('#title').value.trim(), sub = $('#sub').value.trim();
+  const port = it => it.w / it.h < 0.9, isLong = it => { const c = it.caption.trim(); return c.length > 70 || c.includes('\n'); };
+  if(title){
+    const els = [{ t: 'bg', color: T.bg }];
+    const onPhoto = !!items[0];
+    if(onPhoto) els.push({ t: 'img', item: items[0], x: 0, y: 0, w: 1, h: 1, fit: 'cover' }, { t: 'rect', x: 0, y: 0, w: 1, h: 1, color: '000000', alpha: 0.55 });
+    els.push({ t: 'text', text: title, x: .08, y: .24, w: .84, h: .32, size: .12, color: onPhoto ? 'FFFFFF' : T.text, display: true, valign: 'bottom' });
+    els.push({ t: 'rect', x: .44, y: .6, w: .12, h: .01, color: T.accent, alpha: 1 });
+    if(sub) els.push({ t: 'text', text: sub, x: .1, y: .64, w: .8, h: .12, size: .048, color: onPhoto ? 'FFFFFF' : T.text, valign: 'top' });
+    S.push({ els });
+  }
+  for(let i = 0; i < items.length; i++){
+    const it = items[i], ar = it.w / it.h, cap = it.caption.trim(), els = [{ t: 'bg', color: T.bg }];
+    let mode = st.layout;
+    if(isLong(it)) mode = 'side';
+    else if(mode === 'auto'){
+      if(port(it)) mode = (items[i + 1] && port(items[i + 1]) && !isLong(items[i + 1])) ? 'pair' : 'split';
+      else mode = (ar > 2.3 || ar < 1.15) ? 'framed' : 'full';
+    }
+    if(mode === 'side'){ /* טקסט ארוך: תמונה משמאל, טקסט מימין */
+      if(port(it)) els.push({ t: 'img', item: it, x: 0, y: 0, w: .42, h: 1, fit: 'cover' }, { t: 'rect', x: .42, y: 0, w: .01, h: 1, color: T.accent, alpha: 1 },
+                            { t: 'text', text: cap, x: .47, y: .08, w: .48, h: .84, size: .055, color: T.text });
+      else els.push({ t: 'img', item: it, x: .03, y: .1, w: .5, h: .8, fit: 'contain' }, { t: 'rect', x: .55, y: .3, w: .006, h: .4, color: T.accent, alpha: 1 },
+                    { t: 'text', text: cap, x: .585, y: .08, w: .385, h: .84, size: .05, color: T.text });
+    } else if(mode === 'full'){
+      els.push({ t: 'img', item: it, x: 0, y: 0, w: 1, h: 1, fit: 'cover' });
+      if(cap) els.push({ t: 'rect', x: 0, y: .83, w: 1, h: .17, color: '000000', alpha: .6 },
+                       { t: 'text', text: cap, x: .05, y: .845, w: .9, h: .14, size: .052, color: 'FFFFFF' });
+    } else if(mode === 'framed'){
+      els.push({ t: 'img', item: it, x: .06, y: .07, w: .88, h: cap ? .71 : .86, fit: 'contain' });
+      if(cap) els.push({ t: 'text', text: cap, x: .08, y: .81, w: .84, h: .12, size: .05, color: T.text });
+      els.push({ t: 'rect', x: .47, y: .955, w: .06, h: .008, color: T.accent, alpha: 1 });
+    } else if(mode === 'split'){
+      els.push({ t: 'img', item: it, x: 0, y: 0, w: .46, h: 1, fit: 'cover' },
+               { t: 'rect', x: .46, y: 0, w: .54, h: 1, color: T.panel, alpha: 1 },
+               { t: 'rect', x: .46, y: 0, w: .012, h: 1, color: T.accent, alpha: 1 });
+      if(cap) els.push({ t: 'text', text: cap, x: .52, y: .2, w: .42, h: .6, size: .07, color: T.text, display: true });
+      else els.push({ t: 'text', text: String(S.length + (title ? 0 : 1)).padStart(2, '0'), x: .52, y: .3, w: .42, h: .4, size: .26, color: T.accent, display: true });
+    } else { /* pair: הראשונה מימין */
+      const b = items[i + 1], cb = b.caption.trim(), any = cap || cb, h = any ? .72 : .86;
+      els.push({ t: 'img', item: it, x: .515, y: .07, w: .435, h, fit: 'cover' },
+               { t: 'img', item: b, x: .05, y: .07, w: .435, h, fit: 'cover' });
+      if(cap) els.push({ t: 'text', text: cap, x: .515, y: .81, w: .435, h: .13, size: .042, color: T.text });
+      if(cb) els.push({ t: 'text', text: cb, x: .05, y: .81, w: .435, h: .13, size: .042, color: T.text });
+      i++;
+    }
+    S.push({ els });
+  }
+  return S;
+}
+function imgRects(e, W, H){
+  const iw = e.item.w, ih = e.item.h, bx = e.x * W, by = e.y * H, bw = e.w * W, bh = e.h * H, sAR = iw / ih, bAR = bw / bh;
+  if(e.fit === 'cover'){
+    let sw = iw, sh = ih; if(sAR > bAR) sw = ih * bAR; else sh = iw / bAR;
+    return { sx: (iw - sw) / 2, sy: (ih - sh) * 0.4, sw, sh, dx: bx, dy: by, dw: bw, dh: bh };
+  }
+  let dw = bw, dh = bh; if(sAR > bAR) dh = bw / sAR; else dw = bh * sAR;
+  return { sx: 0, sy: 0, sw: iw, sh: ih, dx: bx + (bw - dw) / 2, dy: by + (bh - dh) / 2, dw, dh };
+}
+function wrap(ctx, text, maxW){
+  const lines = [];
+  for(const para of text.split('\n')){
+    let line = '';
+    for(const word of para.split(/\s+/)){
+      const t = line ? line + ' ' + word : word;
+      if(line && ctx.measureText(t).width > maxW){ lines.push(line); line = word; } else line = t;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function drawText(ctx, e, W, H){
+  const fam = e.display ? '"Secular One","Assistant",Arial,sans-serif' : '"Assistant",Arial,sans-serif', wt = e.display ? 400 : 600;
+  let fs = e.size * H, lines;
+  for(;;){
+    ctx.font = `${wt} ${fs}px ${fam}`; lines = wrap(ctx, e.text, e.w * W);
+    if(lines.length * fs * 1.25 <= e.h * H || fs < H * .025) break;
+    fs *= .92;
+  }
+  const lh = fs * 1.25, total = lines.length * lh;
+  let y = e.y * H + (e.valign === 'top' ? 0 : e.valign === 'bottom' ? e.h * H - total : (e.h * H - total) / 2);
+  ctx.fillStyle = '#' + e.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+  for(const l of lines){ ctx.fillText(l, (e.x + e.w / 2) * W, y + lh / 2); y += lh; }
+}
+function drawSlide(c, s, W, H){
+  c.width = W; c.height = H; const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if(!s) return;
+  for(const e of s.els){
+    if(e.t === 'bg'){ ctx.fillStyle = '#' + e.color; ctx.fillRect(0, 0, W, H); }
+    else if(e.t === 'rect'){ ctx.globalAlpha = e.alpha; ctx.fillStyle = '#' + e.color; ctx.fillRect(e.x * W, e.y * H, e.w * W, e.h * H); ctx.globalAlpha = 1; }
+    else if(e.t === 'img'){ const r = imgRects(e, W, H); ctx.drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh); }
+    else drawText(ctx, e, W, H);
+  }
+}
+const ratioNum = () => st.ratio === '16:9' ? 16 / 9 : 4 / 3;
+
+/* ---------- ממשק: רשת התמונות ---------- */
+function renderGrid(){
+  const g = $('#grid'); g.textContent = '';
+  if(!items.length){ const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'אין עדיין תמונות. בחרו קבצים למעלה.'; g.appendChild(p); return; }
+  items.forEach((it, idx) => {
+    const d = document.createElement('div'); d.className = 'tile'; d.dataset.id = it.id;
+    const im = document.createElement('img'); im.src = it.url; im.alt = ''; im.draggable = false;
+    const n = document.createElement('span'); n.className = 'num'; n.textContent = idx + 1;
+    const x = document.createElement('button'); x.className = 'x nodrag'; x.textContent = '✕'; x.setAttribute('aria-label', 'הסרת התמונה');
+    x.onclick = () => { URL.revokeObjectURL(it.url); items = items.filter(o => o !== it); renderGrid(); refresh(); };
+    const row = document.createElement('div'); row.className = 'row';
+    const mk = (tx, lab, dir) => { const b = document.createElement('button'); b.className = 'nodrag'; b.textContent = tx; b.setAttribute('aria-label', lab);
+      b.disabled = idx + dir < 0 || idx + dir >= items.length;
+      b.onclick = () => { const j = idx + dir; [items[idx], items[j]] = [items[j], items[idx]]; renderGrid(); refresh(); }; return b; };
+    row.append(mk('→', 'הזזה מוקדם יותר', -1), mk('←', 'הזזה מאוחר יותר', 1));
+    const cap = document.createElement('textarea'); cap.rows = 2; cap.className = 'nodrag'; cap.id = 'cap-' + it.id; cap.placeholder = 'כיתוב'; cap.value = it.caption; cap.setAttribute('aria-label', 'כיתוב לתמונה ' + (idx + 1));
+    cap.oninput = () => { it.caption = cap.value; refresh(); };
+    d.append(im, n, x);
+    if(it.sample){ const s = document.createElement('span'); s.className = 'demo'; s.textContent = 'דוגמה'; d.appendChild(s); }
+    d.append(row, cap); g.appendChild(d);
+  });
+}
+if(window.Sortable){
+  new Sortable($('#grid'), { animation: 150, delay: 180, delayOnTouchOnly: true, filter: '.nodrag', preventOnFilter: false, draggable: '.tile',
+    onEnd(){ const ids = [...$('#grid').children].map(c => c.dataset.id); items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); renderGrid(); refresh(); } });
+  new Sortable($('#convList'), { animation: 150, delay: 180, delayOnTouchOnly: true, filter: 'button', preventOnFilter: false,
+    onEnd(){ const ids = [...$('#convList').children].map(c => c.dataset.id); conv.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); } });
+}
+
+/* ---------- תצוגה מקדימה ---------- */
+let slides = [], rT;
+function refresh(){ clearTimeout(rT); rT = setTimeout(() => {
+  slides = buildSlides(); cur = Math.max(0, Math.min(cur, slides.length - 1));
+  const W = 960; drawSlide($('#prev'), slides[cur], W, Math.round(W / ratioNum()));
+  $('#pCount').textContent = slides.length ? `שקף ${cur + 1} מתוך ${slides.length}` : 'אין שקפים';
+  $('#pPrev').disabled = cur <= 0; $('#pNext').disabled = cur >= slides.length - 1;
+  for(const id of ['dlPptx', 'dlPdf', 'play']) $('#' + id).disabled = !slides.length;
+}, 60); }
+$('#pPrev').onclick = () => { cur--; refresh(); };
+$('#pNext').onclick = () => { cur++; refresh(); };
+$('#title').oninput = $('#sub').oninput = refresh;
+
+function chips(box, key, after){
+  const set = () => { for(const b of box.children) b.setAttribute('aria-pressed', b.dataset.v === st[key]); after && after(); };
+  box.onclick = e => { const b = e.target.closest('.chip'); if(!b) return; st[key] = b.dataset.v; set(); refresh(); };
+  set();
+}
+for(const [k, t] of Object.entries(THEMES)){
+  const b = document.createElement('button'); b.className = 'chip'; b.dataset.v = k;
+  const i = document.createElement('i'); i.style.background = '#' + t.bg; i.style.setProperty('--sw', '#' + t.accent);
+  b.append(i, t.name); $('#themes').appendChild(b);
+}
+chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio');
+chips($('#layouts'), 'layout', () => $('#layoutHint').textContent = LAYOUT_HINT[st.layout]);
+function applyBulk(){
+  const raw = $('#bulk').value.replace(/\r/g, '').trim();
+  if(!raw){ toast('קודם מדביקים טקסט בתיבה.'); return; }
+  if(!items.length){ toast('קודם מוסיפים תמונות, ואז מחלקים את הטקסט.'); return; }
+  const parts = (/\n\s*\n/.test(raw) ? raw.split(/\n\s*\n+/) : raw.split('\n')).map(s => s.trim()).filter(Boolean);
+  parts.slice(0, items.length).forEach((p, i) => items[i].caption = p);
+  renderGrid(); refresh();
+  const extra = parts.length - items.length;
+  toast(extra > 0 ? `הטקסט חולק ל-${items.length} תמונות. נשארו ${extra} קטעים בלי תמונה.` : `הטקסט חולק ל-${parts.length} תמונות.`, 6000);
+}
+$('#bulkGo').onclick = applyBulk;
+const isTxt = f => f.type === 'text/plain' || ext(f.name) === 'txt';
+$('#clearAll').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; cur = 0; renderGrid(); refresh(); };
+
+/* ---------- ייצוא ---------- */
+const deckName = () => safeName($('#title').value) || 'מצגת';
+async function exportPptx(){
+  const S = buildSlides(); if(!S.length) return;
+  try {
+    busy('טוען את מנוע ה-PowerPoint'); await lib('pptx');
+    const wide = st.ratio === '16:9', Wi = wide ? 13.333 : 10, Hi = 7.5, PW = wide ? 1920 : 1600, PH = wide ? 1080 : 1200;
+    const p = new PptxGenJS(); p.layout = wide ? 'LAYOUT_WIDE' : 'LAYOUT_4x3'; p.rtlMode = true; p.title = deckName();
+    const c = document.createElement('canvas');
+    for(let i = 0; i < S.length; i++){
+      busy(`בונה שקף ${i + 1} מתוך ${S.length}`); await tick();
+      const sl = p.addSlide();
+      for(const e of S[i].els){
+        if(e.t === 'bg') sl.background = { color: e.color };
+        else if(e.t === 'rect') sl.addShape('rect', { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fill: { color: e.color, transparency: Math.round((1 - e.alpha) * 100) }, line: { color: e.color, width: 0, transparency: 100 } });
+        else if(e.t === 'img'){
+          const r = imgRects(e, PW, PH), k = Math.min(1, r.sw / r.dw);
+          c.width = Math.max(1, Math.round(r.dw * k)); c.height = Math.max(1, Math.round(r.dh * k));
+          c.getContext('2d').drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, 0, 0, c.width, c.height);
+          sl.addImage({ data: c.toDataURL('image/jpeg', 0.9), x: r.dx / PW * Wi, y: r.dy / PH * Hi, w: r.dw / PW * Wi, h: r.dh / PH * Hi });
+        } else sl.addText(e.text, { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fontSize: Math.round(e.size * Hi * 72 * 0.9), bold: !!e.display,
+          color: e.color, align: 'center', valign: e.valign === 'top' ? 'top' : e.valign === 'bottom' ? 'bottom' : 'middle', fontFace: 'Arial', rtlMode: true, lang: 'he-IL', margin: 0, fit: 'shrink' });
+      }
+    }
+    busy('אורז את הקובץ'); await tick();
+    const blob = await p.write({ outputType: 'blob' });
+    idle(); await saveFile(deckName() + '.pptx', blob);
+  } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת המצגת נכשלה. נסו שוב או הפחיתו את מספר התמונות.', 7000); }
+  finally { idle(); }
+}
+async function exportDeckPdf(){
+  const S = buildSlides(); if(!S.length) return;
+  try {
+    busy('טוען את מנוע ה-PDF'); await lib('jspdf'); await document.fonts.ready;
+    const W = 1920, H = Math.round(W / ratioNum()), pw = 960, ph = pw * H / W, c = document.createElement('canvas');
+    const doc = new jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: 'l', compress: true });
+    for(let i = 0; i < S.length; i++){
+      busy(`מצייר שקף ${i + 1} מתוך ${S.length}`); await tick();
+      drawSlide(c, S[i], W, H);
+      if(i) doc.addPage([pw, ph], 'l');
+      doc.addImage(c.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
+    }
+    const blob = doc.output('blob'); idle(); await saveFile(deckName() + '.pdf', blob);
+  } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת ה-PDF נכשלה. נסו שוב.'); }
+  finally { idle(); }
+}
+$('#dlPptx').onclick = exportPptx; $('#dlPdf').onclick = exportDeckPdf;
+
+/* ---------- הצגה ---------- */
+let pi = 0;
+function plDraw(){
+  const box = $('#scr'), r = ratioNum(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  let w = box.clientWidth, h = w / r; if(h > box.clientHeight){ h = box.clientHeight; w = h * r; }
+  const c = $('#pc'); drawSlide(c, slides[pi], Math.round(w * dpr), Math.round(h * dpr)); c.style.width = w + 'px'; c.style.height = h + 'px';
+  $('#plCount').textContent = `${pi + 1} / ${slides.length}`;
+}
+function plGo(d){ pi = Math.max(0, Math.min(slides.length - 1, pi + d)); plDraw(); }
+function plClose(){ $('#player').style.display = 'none'; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+$('#play').onclick = () => { slides = buildSlides(); if(!slides.length) return; pi = cur; const p = $('#player'); p.style.display = 'flex';
+  try { const q = p.requestFullscreen && p.requestFullscreen(); q && q.catch(() => {}); } catch(e){} setTimeout(plDraw, 50); };
+$('#plNext').onclick = () => plGo(1); $('#plPrev').onclick = () => plGo(-1); $('#plClose').onclick = plClose;
+let tx0 = null;
+$('#scr').addEventListener('pointerdown', e => tx0 = e.clientX);
+$('#scr').addEventListener('pointerup', e => { if(tx0 === null) return; const dx = e.clientX - tx0; tx0 = null;
+  if(Math.abs(dx) > 40) plGo(dx > 0 ? 1 : -1);                      /* החלקה ימינה מביאה את השקף הבא, כמו דפדוף בספר עברי */
+  else plGo(e.clientX < $('#scr').clientWidth / 2 ? 1 : -1); });    /* נגיעה בצד שמאל: הבא */
+addEventListener('keydown', e => { if($('#player').style.display !== 'flex') return;
+  if(['ArrowLeft', ' ', 'PageDown', 'Enter'].includes(e.key)){ e.preventDefault(); plGo(1); }
+  else if(['ArrowRight', 'PageUp'].includes(e.key)){ e.preventDefault(); plGo(-1); }
+  else if(e.key === 'Escape') plClose(); });
+addEventListener('resize', () => { if($('#player').style.display === 'flex') plDraw(); });
+
+/* ---------- המרת קבצים ---------- */
+let conv = [];
+function renderConv(){
+  const ul = $('#convList'); ul.textContent = '';
+  const KN = { image: 'תמונה', pdf: 'PDF', other: 'אחר' };
+  conv.forEach(o => {
+    const li = document.createElement('li'); li.dataset.id = o.id;
+    const k = document.createElement('span'); k.className = 'kind ' + o.kind; k.textContent = KN[o.kind];
+    const n = document.createElement('span'); n.className = 'nm'; n.textContent = o.file.name;
+    const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'הסרה'); x.onclick = () => { conv = conv.filter(q => q !== o); renderConv(); };
+    li.append(k, n, x); ul.appendChild(li);
+  });
+  $('#convEmpty').hidden = conv.length > 0;
+  $('#convGo').disabled = $('#convToDeck').disabled = !conv.length;
+  convHint();
+}
+function convHint(){
+  const f = $('#outFmt').value, nP = conv.filter(o => o.kind === 'pdf').length, nI = conv.length - nP;
+  $('#pageWrap').hidden = f !== 'pdf';
+  let t = '';
+  if(!conv.length) t = 'בחרו קבצים, והאפליקציה תציע לבד את ההמרה המתאימה.';
+  else if(f === 'pdf') t = nP ? 'כל התמונות וכל עמודי ה-PDF יתאחדו לקובץ PDF אחד, לפי הסדר ברשימה.' : `${nI === 1 ? 'התמונה תהפוך' : nI + ' התמונות יהפכו'} לקובץ PDF אחד, לפי הסדר ברשימה.`;
+  else t = nP ? 'כל עמוד ב-PDF יהפוך לתמונה. כשיש יותר מתמונה אחת, הכול יורד יחד בקובץ ZIP.' : 'התמונות יומרו לסוג החדש. כשיש יותר מאחת, הכול יורד יחד בקובץ ZIP.';
+  $('#convHint').textContent = t;
+}
+function addConv(files){
+  const had = conv.length;
+  for(const f of files) conv.push({ id: 'c' + (++uid), file: f, kind: kindOf(f) });
+  if(!had && conv.length) $('#outFmt').value = conv.some(o => o.kind === 'pdf') ? 'jpg' : 'pdf';   /* בחירה חכמה של יעד ההמרה */
+  renderConv();
+}
+$('#outFmt').onchange = convHint;
+$('#convClear').onclick = () => { conv = []; renderConv(); };
+$('#convToDeck').onclick = async () => { const fs = conv.map(o => o.file); showTab('deck'); await addToDeck(fs); };
+$('#convGo').onclick = async () => {
+  if(!conv.length) return;
+  const f = $('#outFmt').value, toPdf = f === 'pdf', base = safeName(conv[0].file.name.replace(/\.[^.]+$/, '')) || 'קובץ';
+  try {
+    const { pics, failed } = await expand(conv.map(o => o.file), { max: 3000, mime: toPdf ? 'image/jpeg' : MIME[f], q: 0.92 }, 'ממיר קובץ');
+    if(!pics.length){ reportFailed(failed); return; }
+    if(toPdf){
+      busy('בונה את ה-PDF'); await lib('jspdf');
+      const a4 = $('#pageSize').value === 'a4'; let doc;
+      for(let i = 0; i < pics.length; i++){
+        const p = pics[i], land = p.w > p.h;
+        const pw = a4 ? (land ? 841.89 : 595.28) : p.w * 0.5, ph = a4 ? (land ? 595.28 : 841.89) : p.h * 0.5, m = a4 ? 24 : 0;
+        if(!doc) doc = new jspdf.jsPDF({ unit: 'pt', format: [pw, ph], orientation: land ? 'l' : 'p', compress: true });
+        else doc.addPage([pw, ph], land ? 'l' : 'p');
+        const k = Math.min((pw - 2 * m) / p.w, (ph - 2 * m) / p.h), w = p.w * k, h = p.h * k;
+        const data = new Uint8Array(await p.blob.arrayBuffer());
+        doc.addImage(data, 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h, undefined, 'FAST'); await tick();
+      }
+      const blob = doc.output('blob'); idle(); await saveFile(base + '.pdf', blob);
+    } else if(pics.length === 1){
+      idle(); await saveFile(safeName(pics[0].name) + '.' + f, pics[0].blob);
+    } else {
+      busy('אורז את התמונות'); await lib('jszip');
+      const z = new JSZip(), seen = {};
+      for(const p of pics){ let n = safeName(p.name) || 'תמונה'; seen[n] = (seen[n] || 0) + 1; if(seen[n] > 1) n += ' ' + seen[n]; z.file(n + '.' + f, p.blob); }
+      const blob = await z.generateAsync({ type: 'blob' }); idle(); await saveFile(base + ' - תמונות.zip', blob);
+    }
+    reportFailed(failed);
+  } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'ההמרה נכשלה. נסו שוב.'); }
+  finally { idle(); }
+};
+
+/* ---------- לשוניות, בחירה, גרירה והדבקה ---------- */
+let tab = 'deck';
+function showTab(t){ tab = t; $('#deck').hidden = t !== 'deck'; $('#conv').hidden = t !== 'conv'; $('#bar').hidden = t !== 'deck';
+  $('#tabDeck').setAttribute('aria-selected', t === 'deck'); $('#tabConv').setAttribute('aria-selected', t === 'conv'); }
+$('#tabDeck').onclick = () => showTab('deck'); $('#tabConv').onclick = () => showTab('conv');
+const take = async files => { files = [...files]; if(!files.length) return;
+  if(tab !== 'deck'){ addConv(files); return; }
+  const txt = files.filter(isTxt), rest = files.filter(f => !isTxt(f));
+  if(rest.length) await addToDeck(rest);
+  if(txt.length){ $('#bulk').value = (await Promise.all(txt.map(f => f.text()))).join('\n\n'); applyBulk(); } };
+$('#pickDeck').onclick = () => $('#fileDeck').click(); $('#pickConv').onclick = () => $('#fileConv').click();
+$('#fileDeck').onchange = e => { take(e.target.files); e.target.value = ''; };
+$('#fileConv').onchange = e => { take(e.target.files); e.target.value = ''; };
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+const dz = () => tab === 'deck' ? $('#dropDeck') : $('#dropConv');
+addEventListener('dragover', e => { if(hasFiles(e)){ e.preventDefault(); dz().classList.add('over'); } });
+addEventListener('dragleave', e => { if(!e.relatedTarget) dz().classList.remove('over'); });
+addEventListener('drop', e => { if(hasFiles(e)){ e.preventDefault(); dz().classList.remove('over'); take(e.dataTransfer.files); } });
+addEventListener('paste', e => { const fs = e.clipboardData && e.clipboardData.files; if(fs && fs.length){ e.preventDefault(); take(fs); } });
+
+/* ---------- תמונות לדוגמה, כדי שהאפליקציה תיפתח עם מצגת חיה ---------- */
+async function samples(){
+  const defs = [[1600, 1000, '#12355b', '#e9b44c', 'כך נראית תמונה רחבה'], [1000, 1400, '#5b1235', '#f2a65a', ''], [1000, 1400, '#0f4c3a', '#9bc53d', ''], [1400, 1300, '#243b53', '#7cc6fe', 'תמונה מרובעת נשארת שלמה']];
+  for(const [w, h, a, b, cap] of defs){
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, a); g.addColorStop(1, '#0b0f14'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = b; x.globalAlpha = .9; x.beginPath(); x.arc(w * .68, h * .36, Math.min(w, h) * .2, 0, 7); x.fill();
+    x.globalAlpha = .55; x.beginPath(); x.moveTo(0, h); x.lineTo(w * .35, h * .5); x.lineTo(w * .6, h * .78); x.lineTo(w * .8, h * .6); x.lineTo(w, h * .85); x.lineTo(w, h); x.fill(); x.globalAlpha = 1;
+    items.push(await makeItem({ blob: await canvasBlob(c, 'image/jpeg', .85), caption: cap }, true));
+  }
+}
+(async () => {
+  renderConv();
+  try { await samples(); } catch(e){ console.warn(e); }
+  renderGrid(); refresh();
+  try { await Promise.all([document.fonts.load('400 40px "Secular One"', 'א'), document.fonts.load('600 40px "Assistant"', 'א')]); } catch(e){}
+  refresh();
+})();
+</script>
+</body>
+</html>

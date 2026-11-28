@@ -152,7 +152,7 @@ body.typing #fab{display:none}
 #more .btn small{font-size:13px}
 #more .box{max-height:86vh;overflow-y:auto}
 #printArea{display:none}
-@media print{body>*:not(#printArea){display:none!important}body{background:#fff!important;padding:0}#printArea{display:block}#printArea img{display:block;width:100%;height:auto;page-break-after:always;break-after:page}}
+@media print{body>*:not(#printArea){display:none!important}body{background:#fff!important;padding:0}#printArea{display:block}#printArea .pg{height:95vh;display:flex;align-items:center;justify-content:center;overflow:hidden;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}#printArea .pg:last-child{page-break-after:auto;break-after:auto}#printArea img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}}
 .tile textarea:focus{outline:3px solid var(--warm);outline-offset:-3px}
 .proj li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px;background:#0c0d28;box-shadow:0 3px 0 #06071a}
 .proj li.cur{border-color:#7df3ff;box-shadow:0 3px 0 #06071a,0 0 14px rgba(34,211,238,.5)}
@@ -418,7 +418,7 @@ body.typing #fab{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.15.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.15.1';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -1130,7 +1130,7 @@ async function printDeck(){   /* מדפיס שקף בכל עמוד, דרך חל�
     await document.fonts.ready; const R = ratioNum(), W = R >= 1 ? 1800 : Math.round(1800 * R), H = Math.round(W / R), c = document.createElement('canvas'), area = $('#printArea');
     area.textContent = '';
     for(let i = 0; i < S.length; i++){ busy(`מכין להדפסה ${i + 1} מתוך ${S.length}`); await tick(); drawSlide(c, S[i], W, H);
-      const im = new Image(); im.src = URL.createObjectURL(await canvasBlob(c, 'image/jpeg', .9)); await im.decode(); area.appendChild(im); }
+      const im = new Image(); im.src = URL.createObjectURL(await canvasBlob(c, 'image/jpeg', .9)); await im.decode(); const pgd = document.createElement('div'); pgd.className = 'pg'; pgd.appendChild(im); area.appendChild(pgd); }   /* כל שקף בתוך עמוד שלם, מוקטן כך שייכנס כולו */
     let pg = document.getElementById('pgStyle'); if(!pg){ pg = document.createElement('style'); pg.id = 'pgStyle'; document.head.appendChild(pg); }
     pg.textContent = `@page{size:A4 ${R >= 1 ? 'landscape' : 'portrait'};margin:8mm}`;
     idle(); window.print();

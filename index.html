@@ -128,8 +128,31 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
 #pv h2{display:none}
 #pv .nav .btn{min-height:34px;padding:3px 14px}
 #deck .card,#deck .drop,#deck details.demo{scroll-margin-top:330px}
-body.typing #pv .stage canvas{max-height:120px}
-body.typing #pv .nav{display:none}
+body.typing #pv:not(.float):not(.full) .stage canvas{max-height:120px}
+body.typing #pv:not(.float):not(.full) .nav{display:none}
+/* תצוגה מקדימה: לחיצה ארוכה מאפשרת להזיז, להגדיל ולהקטין */
+#pv{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#pv .pvhint{margin:0;text-align:center;font-size:13px;color:var(--muted)}
+#pv.float .pvhint,#pv.full .pvhint{display:none}
+#pv.float{position:fixed;z-index:30;top:var(--py);left:var(--px);width:var(--pw);margin:0;padding:8px;gap:6px}
+#pv.float h2,#pv.full h2{display:none}
+#pv.float .stage canvas{max-height:none;width:100%}
+#pv.float.mini{padding:5px}
+#pv.float.mini .nav,#pv.float.mini #sbOpen{display:none}
+#pv.full{position:fixed;inset:0;z-index:30;border-radius:0;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:#05060f}
+#pv.full .stage{flex:1;min-height:0;background:transparent;box-shadow:none;border:0}
+#pv.full .stage canvas{max-height:calc(100vh - 170px);max-width:100%;width:auto;height:auto}
+#pvExit{display:none;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));inset-inline-start:12px;z-index:2;min-height:40px}
+#pv.full #pvExit{display:inline-flex;align-items:center}
+#pv.editing{outline:3px dashed #7df3ff;outline-offset:3px;touch-action:none;cursor:move}
+#pvGrip{display:none;position:absolute;bottom:-14px;inset-inline-end:-14px;width:40px;height:40px;border-radius:50%;background:var(--grad);border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.7);touch-action:none;cursor:nwse-resize;z-index:3}
+#pvGrip::after{content:"";position:absolute;inset:11px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(0deg)}
+#pv.editing.float #pvGrip{display:block}
+#pvTools{display:none;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:41;width:min(96vw,460px);flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.6);box-shadow:0 0 30px rgba(99,102,241,.6),0 10px 30px rgba(0,0,0,.8)}
+body.pvedit #pvTools{display:flex}
+#pvTools p{margin:0;font-size:14px;color:var(--muted);text-align:center}
+#pvTools .chips{justify-content:center}
+body.pvedit #fab,body.pvfull #fab{display:none}
 @media (min-width:900px){
   #deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
   #deck>.cols{grid-template-columns:1fr;grid-column:1;grid-row:1}
@@ -196,6 +219,9 @@ body.typing #fab{display:none}
           <button class="btn small" id="pNext">הבא</button>
         </div>
         <button class="btn small" id="sbOpen">רקע לשקף הזה</button>
+        <p class="pvhint">לחיצה ארוכה על התצוגה: הזזה, הגדלה והקטנה</p>
+        <button class="btn small" id="pvExit">יציאה ממסך מלא</button>
+        <span id="pvGrip" aria-hidden="true"></span>
       </section>
     </div>
     <div class="cols">
@@ -376,6 +402,13 @@ body.typing #fab{display:none}
 
 <button id="fab" aria-label="ייצוא, הורדה והצגה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
 <div id="printArea"></div>
+<div id="pvTools" role="toolbar" aria-label="מיקום וגודל התצוגה">
+  <p>גוררים את התצוגה כדי להזיז אותה, ומושכים את העיגול בפינה כדי להגדיל או להקטין</p>
+  <div class="chips">
+    <button class="chip" data-m="dock">מוצמד למעלה</button><button class="chip" data-m="float">חלון צף</button><button class="chip" data-m="full">מסך מלא</button>
+  </div>
+  <button class="btn primary" id="pvDone">סיום</button>
+</div>
 
 <div id="player" role="dialog" aria-label="הצגת המצגת">
   <div class="top"><button id="plClose">→ יציאה</button></div>
@@ -418,7 +451,7 @@ body.typing #fab{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.15.1';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.16.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -927,7 +960,7 @@ chips($('#capSizes'), 'capSize'); chips($('#capPoss'), 'capPos'); chips($('#capS
 const isField = el => el && el.matches && el.matches('textarea, input:not([type=file])');
 function bringUp(){ const el = document.activeElement; if(!isField(el)) return;
   const vv = window.visualViewport, r = el.getBoundingClientRect(), vh = vv ? vv.height : innerHeight, vt = vv ? vv.offsetTop : 0;
-  const pvb = tab === 'deck' && innerWidth < 900 ? $('#pv').getBoundingClientRect().bottom + 14 : 0;
+  const pvb = tab === 'deck' && innerWidth < 900 && PV.mode === 'dock' ? $('#pv').getBoundingClientRect().bottom + 14 : 0;
   const want = Math.max(pvb, vt + Math.max(60, vh * .45 - r.height));
   if(r.top > vt + vh - r.height - 20 || r.top < Math.max(pvb, vt + 50) - 4 || Math.abs(r.top - want) > vh * .3) scrollBy({ top: r.top - want, behavior: 'smooth' }); }
 document.addEventListener('focusin', e => { if(isField(e.target)){ document.body.classList.add('typing'); setTimeout(bringUp, 150); setTimeout(bringUp, 500); } });
@@ -1338,6 +1371,59 @@ $('#projSave').onclick = () => saveProj(false);
 $('#projNew').onclick = async () => { await saveProj(true); clearDeck(); projId = null; lastSig = ''; lsSet('lastProj', null);
   $('#title').value = 'המצגת שלי'; $('#sub').value = ''; $('#bulk').value = ''; renderGrid(); refresh(); renderProj();
   toast('נפתח פרויקט חדש. הפרויקט הקודם שמור ברשימה.'); };
+
+/* ---------- תצוגה מקדימה: מוצמדת, חלון צף או מסך מלא ---------- */
+const PV = { mode: 'dock', x: 0, y: 70, w: 280, prev: 'dock' };
+try { Object.assign(PV, JSON.parse(localStorage.getItem('pvLayout') || '{}')); } catch(e){}
+function pvApply(){
+  const pv = $('#pv');
+  pv.classList.toggle('float', PV.mode === 'float'); pv.classList.toggle('full', PV.mode === 'full');
+  document.body.classList.toggle('pvfull', PV.mode === 'full');
+  if(PV.mode === 'float'){
+    const vw = innerWidth, vh = innerHeight;
+    PV.w = Math.round(Math.max(120, Math.min(vw - 8, PV.w)));
+    pv.style.setProperty('--pw', PV.w + 'px'); pv.classList.toggle('mini', PV.w < 250);
+    const h = pv.offsetHeight || PV.w * .7;
+    PV.x = Math.round(Math.max(4, Math.min(vw - PV.w - 4, PV.x))); PV.y = Math.round(Math.max(4, Math.min(vh - Math.min(h, vh - 8) - 4, PV.y)));
+    pv.style.setProperty('--px', PV.x + 'px'); pv.style.setProperty('--py', PV.y + 'px');
+  }
+  for(const b of $('#pvTools').querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === PV.mode);
+  try { localStorage.setItem('pvLayout', JSON.stringify(PV)); } catch(e){}
+}
+function pvMode(m){
+  const pv = $('#pv'), r = pv.getBoundingClientRect();
+  if(m === 'float' && PV.mode !== 'float'){ if(PV.mode === 'dock'){ PV.w = Math.min(r.width, innerWidth * .8); PV.x = r.left; PV.y = Math.max(8, r.top); } }
+  if(m === 'full' && PV.mode !== 'full') PV.prev = PV.mode;
+  PV.mode = m; pvApply(); requestAnimationFrame(pvApply);
+}
+function pvEdit(on){ $('#pv').classList.toggle('editing', on); document.body.classList.toggle('pvedit', on); if(on){ if(PV.mode === 'dock') pvMode('float'); else pvApply(); } }
+let lpT = null, lpXY = null, drag = null;
+$('#pv').addEventListener('contextmenu', e => e.preventDefault());
+$('#pv').addEventListener('pointerdown', e => {
+  if(e.target.closest('button')) return;
+  const pv = $('#pv');
+  if(pv.classList.contains('editing') && PV.mode === 'float'){   /* הזזה או שינוי גודל */
+    const grip = e.target.id === 'pvGrip';
+    drag = { grip, sx: e.clientX, sy: e.clientY, x: PV.x, y: PV.y, w: PV.w }; pv.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
+  lpXY = [e.clientX, e.clientY]; clearTimeout(lpT);
+  lpT = setTimeout(() => { lpT = null; pvEdit(true); try { navigator.vibrate && navigator.vibrate(25); } catch(_){} }, 550);
+});
+$('#pv').addEventListener('pointermove', e => {
+  if(lpT && lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10){ clearTimeout(lpT); lpT = null; }
+  if(!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if(drag.grip){ const nw = drag.w - dx; PV.w = nw; PV.x = drag.x + drag.w - Math.max(120, Math.min(innerWidth - 8, nw)); PV.y = drag.y; }   /* הפינה השמאלית: הצד הימני נשאר במקום */
+  else { PV.x = drag.x + dx; PV.y = drag.y + dy; }
+  pvApply();
+});
+const pvEnd = () => { clearTimeout(lpT); lpT = null; drag = null; };
+$('#pv').addEventListener('pointerup', pvEnd); $('#pv').addEventListener('pointercancel', pvEnd);
+$('#pvTools').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if(b) pvMode(b.dataset.m); });
+$('#pvDone').onclick = () => pvEdit(false);
+$('#pvExit').onclick = () => pvMode(PV.prev === 'full' ? 'dock' : PV.prev || 'dock');
+addEventListener('resize', () => { if(PV.mode === 'float') pvApply(); });
+pvApply();
 
 /* ---------- עדכון גרסה: בודק מול השרת, בלי מטמון ---------- */
 $('#ver').textContent = 'גרסה ' + APP_VERSION;

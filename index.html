@@ -329,7 +329,7 @@ body.typing .bar{display:none}
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTx"><div class="box"><p id="dlgTx"></p><div class="row"><button class="btn primary" id="dlgYes"></button><button class="btn" id="dlgNo"></button></div></div></div>
 <div id="more" role="dialog" aria-modal="true" aria-labelledby="moreT"><div class="box">
   <h2 id="moreT">באיזה קובץ להוריד?</h2>
-  <button class="btn" id="dlPdf">PDF<small>לשליחה ולהדפסה, נפתח בכל מכשיר</small></button>
+  <button class="btn" id="dlPdf">PDF<small>לשליחה ולהדפסה. בטלפון העמודים נגללים זה אחרי זה</small></button>
   <button class="btn" id="dlVid">סרטון וידאו<small>השקפים מתחלפים לבד, מתאים לוואטסאפ ולסטטוס</small></button>
   <button class="btn" id="dlImg">תמונות JPG<small>כל שקף כתמונה נפרדת</small></button>
   <button class="btn" id="dlPptx2">PowerPoint<small>לעריכה במחשב, נפתח גם ב-Google Slides וב-Keynote</small></button>
@@ -342,7 +342,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.11.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.11.1';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -804,6 +804,7 @@ async function exportDeckPdf(){
       if(i) doc.addPage([pw, ph], ori);
       doc.addImage(c.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
     }
+    try { doc.setDisplayMode('fullpage', 'single'); } catch(e){}   /* בקשה מתוכנת ה-PDF להציג עמוד אחד בכל פעם */
     const blob = doc.output('blob'); idle(); await saveFile(deckName() + '.pdf', blob);
   } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת ה-PDF נכשלה. נסו שוב.'); }
   finally { idle(); }

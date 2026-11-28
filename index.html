@@ -97,6 +97,13 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 #busy b{display:block;width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#busy b{animation:none}}
+#sb{position:fixed;inset:auto 0 0 0;z-index:44;display:none;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#sb .box{background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.6);border-radius:var(--r);padding:14px;max-width:560px;margin:0 auto;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px rgba(0,0,0,.8),0 0 30px rgba(99,102,241,.5)}
+#sb .chip.tx canvas{width:60px;height:40px}
+#sbThumb{width:80px;height:54px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
+#sbOpen{align-self:center}
+.tile .own{position:absolute;bottom:auto;top:40px;inset-inline-end:6px;background:linear-gradient(#7df3ff,#6366f1);color:#06112a;border-radius:6px;font-size:12px;font-weight:700;padding:1px 7px}
+body.sbopen .bar{display:none}
 #more{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:44;display:none;place-items:end center;padding:16px}
 #more .box{background:linear-gradient(160deg,#262b6b,#141636);border:1px solid rgba(150,160,255,.5);border-radius:var(--r);padding:18px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(99,102,241,.6)}
 #more .btn small{display:block;font-weight:400;color:var(--muted);font-size:14px}
@@ -177,6 +184,7 @@ body.typing .bar{display:none}
           <span id="pCount"></span>
           <button class="btn small" id="pNext">הבא</button>
         </div>
+        <button class="btn small" id="sbOpen">רקע לשקף הזה</button>
       </section>
     </div>
     <div class="cols">
@@ -361,6 +369,19 @@ body.typing .bar{display:none}
   </div>
 </div>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTx"><div class="box"><p id="dlgTx"></p><div class="row"><button class="btn primary" id="dlgYes"></button><button class="btn" id="dlgNo"></button></div></div></div>
+<div id="sb" role="dialog" aria-modal="true" aria-labelledby="sbT"><div class="box">
+  <div class="head"><h2 class="grow" id="sbT">רקע לשקף הזה</h2><button class="btn small" id="sbX">סיום</button></div>
+  <p class="hint" id="sbHint"></p>
+  <div class="chips" id="sbMode">
+    <button class="chip" data-v="same">כמו כל המצגת</button><button class="chip" data-v="blur">מטושטש</button><button class="chip" data-v="color">צבע</button><button class="chip" data-v="tex">מעוצב</button><button class="chip" data-v="img">תמונה</button>
+  </div>
+  <div class="bgbox" id="sbColor"><div class="chips" id="sbColors"></div><div class="chips" id="sbGrads"></div>
+    <label class="pick" for="sbPick">צבע אחר לבחירה <input type="color" id="sbPick" value="#3366cc"></label></div>
+  <div class="bgbox" id="sbTex"><div class="chips" id="sbTexs"></div><div class="chips" id="sbPals"></div></div>
+  <div class="bgbox" id="sbImg"><div class="head"><img id="sbThumb" alt="" hidden><button class="btn small" id="sbPickImg">בחירת תמונה מהגלריה</button></div>
+    <input type="file" id="sbFile" accept="image/*,.heic,.heif" hidden></div>
+  <button class="btn small" id="sbAll">להחיל את הרקע הזה על כל המצגת</button>
+</div></div>
 <div id="more" role="dialog" aria-modal="true" aria-labelledby="moreT"><div class="box">
   <h2 id="moreT">באיזה קובץ להוריד?</h2>
   <button class="btn" id="dlPdf">PDF<small>לשליחה ולהדפסה. בטלפון העמודים נגללים זה אחרי זה</small></button>
@@ -376,7 +397,7 @@ body.typing .bar{display:none}
 <script src="lib/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.13.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.14.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 /* הספריות יושבות בתיקיית lib של האפליקציה עצמה, בלי תלות באתר חיצוני */
 const LIBS = { pptx: 'lib/pptxgen.min.js', jspdf: 'lib/jspdf.umd.min.js', pdfjs: 'lib/pdf.min.js', pdfworker: 'lib/pdf.worker.min.js', jszip: 'lib/jszip.min.js', heic: 'lib/heic2any.min.js' };
@@ -607,25 +628,34 @@ function drawTex(x, W, H, t, P){
     for(const [cx, cy] of [[i1, i1], [W - i1, i1], [i1, H - i1], [W - i1, H - i1]]){ const r = m * .012; x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath(); x.fill(); } }
 }
 let bgPhoto = null;   /* { blob, img, url, dark, id } */
-const bgCustom = () => st.bg === 'color' || st.bg === 'tex' || (st.bg === 'img' && !!bgPhoto);
-function bgDark(){
-  if(st.bg === 'img') return bgPhoto ? bgPhoto.dark : true;
-  if(st.bg === 'tex') return st.bgTex === 'cork' ? false : !!(PALS[st.bgPal] || PALS.navy).dark;
-  const v = st.bgColor || '#FFFFFF', c = v.startsWith('g:') ? (GRADS[v.slice(2)] || GRADS.sea)[1] : [v];
+/* הגדרת רקע: של כל המצגת, או של שקף מסוים (נשמרת על התמונה הראשונה בשקף) */
+const GB = () => ({ bg: st.bg, bgColor: st.bgColor, bgTex: st.bgTex, bgPal: st.bgPal, photo: bgPhoto });
+const bgCustom = B => B.bg === 'color' || B.bg === 'tex' || (B.bg === 'img' && !!B.photo);
+function bgDark(B){
+  if(B.bg === 'img') return B.photo ? B.photo.dark : true;
+  if(B.bg === 'tex') return B.bgTex === 'cork' ? false : !!(PALS[B.bgPal] || PALS.navy).dark;
+  const v = B.bgColor || '#FFFFFF', c = v.startsWith('g:') ? (GRADS[v.slice(2)] || GRADS.sea)[1] : [v];
   return c.reduce((a, b) => a + lum(b), 0) / c.length < .55;
 }
+const bgKey = B => [B.bg, B.bgColor, B.bgTex, B.bgPal, B.photo && B.photo.id].join('|');
 const bgCache = new Map();
-function paintBg(x, W, H){
-  const key = [st.bg, st.bgColor, st.bgTex, st.bgPal, bgPhoto && bgPhoto.id, W, H].join('|'); let c = bgCache.get(key);
+function paintBg(x, W, H, B){
+  const key = bgKey(B) + '|' + W + '|' + H; let c = bgCache.get(key);
   if(!c){ c = document.createElement('canvas'); c.width = W; c.height = H; const y = c.getContext('2d');
-    if(st.bg === 'img' && bgPhoto){ const im = bgPhoto.img, k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; y.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
-    else if(st.bg === 'tex') drawTex(y, W, H, st.bgTex, PALS[st.bgPal] || PALS.navy);
-    else { const v = st.bgColor || '#FFFFFF';
+    if(B.bg === 'img' && B.photo){ const im = B.photo.img, k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; y.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+    else if(B.bg === 'tex') drawTex(y, W, H, B.bgTex, PALS[B.bgPal] || PALS.navy);
+    else { const v = B.bgColor || '#FFFFFF';
       if(v.startsWith('g:')){ const cs = (GRADS[v.slice(2)] || GRADS.sea)[1], g = y.createLinearGradient(0, 0, W, H); cs.forEach((col, i) => g.addColorStop(i / (cs.length - 1), col)); y.fillStyle = g; }
       else y.fillStyle = v;
       y.fillRect(0, 0, W, H); }
-    if(bgCache.size > 8) bgCache.delete(bgCache.keys().next().value); bgCache.set(key, c); }
+    if(bgCache.size > 12) bgCache.delete(bgCache.keys().next().value); bgCache.set(key, c); }
   x.drawImage(c, 0, 0, W, H);
+}
+async function loadPhoto(blob){   /* תמונת רקע: טוען ומחשב אם היא כהה או בהירה */
+  const url = URL.createObjectURL(blob), img = new Image(); img.src = url; await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8);
+  const d = x.getImageData(0, 0, 8, 8).data; let L = 0; for(let i = 0; i < d.length; i += 4) L += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+  return { blob, img, url, dark: L / 64 / 255 < .55, id: 'b' + Date.now() + Math.random().toString(36).slice(2, 6) };
 }
 
 /* ---------- בניית השקפים (מודל אחד לתצוגה, ל-PDF ול-PowerPoint) ---------- */
@@ -633,7 +663,9 @@ function buildSlides(){
   const T = THEMES[st.theme], S = [], title = $('#title').value.trim(), sub = $('#sub').value.trim();
   const port = it => it.w / it.h < 0.9, isLong = it => { const c = it.caption.trim(); return c.length > 70 || c.includes('\n'); };
   const kR0 = ratioNum() >= 1 ? 1 : Math.max(.5, ratioNum() * .9);
-  const custom = bgCustom(), TXT = custom ? (bgDark() ? 'FFFFFF' : '1B2733') : T.text, BG = () => custom ? { t: 'sbg' } : { t: 'bg', color: T.bg };
+  let custom, TXT, curB;
+  const setB = B => { curB = B; custom = bgCustom(B); TXT = custom ? (bgDark(B) ? 'FFFFFF' : '1B2733') : T.text; }, BG = () => custom ? { t: 'sbg', B: curB } : { t: 'bg', color: T.bg };
+  setB(GB());
   if(title && items.length){
     const els = [BG()];
     const onPhoto = !custom && !!items[0];
@@ -662,7 +694,7 @@ function buildSlides(){
     return [{ t: 'rect', x: r.dx / R + d / R, y: r.dy + d, w: r.dw / R, h: r.dh, color: '000000', alpha: .45 }, { t: 'rect', x: r.dx / R - .004 / R, y: r.dy - .004, w: r.dw / R + .008 / R, h: r.dh + .008, color: 'FFFFFF', alpha: 1 }, e]; };
   const bandY = pos === 'top' ? 0 : pos === 'middle' ? .415 : .83, top = pos === 'top';
   for(let i = 0; i < items.length; i++){
-    const it = items[i], ar = it.w / it.h, cap = it.caption.trim(), els = [BG()];
+    const it = items[i]; setB(it.bgo || GB()); const ar = it.w / it.h, cap = it.caption.trim(), els = [BG()];
     const per = +st.per || 0, grp = per >= 2 ? items.slice(i, i + per) : [];
     if(grp.length >= 2){   /* כמה תמונות בשקף: רשת, הראשונה מימין */
       const n = grp.length, cols = n === 4 ? 2 : tall ? 1 : n, rows = n === 4 ? 2 : tall ? n : 1, mx = .04, gx = .025, gy = .03, my = .06;
@@ -672,7 +704,7 @@ function buildSlides(){
         const iy = top ? y + th : y;
         els.push(...lift({ t: 'img', item: g, x, y: iy, w: cw, h: chAll - th, fit }));
         if(gc) els.push(...cp(gc, x, top ? y : y + chAll - th + .008, cw, th - .012, rows === 2 ? .03 : .036, false)); });
-      S.push({ els }); i += n - 1; continue;
+      S.push({ els, item: it }); i += n - 1; continue;
     }
     let mode = st.layout;
     if(cap && (isLong(it) || pos === 'right' || left)) mode = 'side';
@@ -715,7 +747,7 @@ function buildSlides(){
       if(cb) els.push(...cp(cb, .05, ty, .435, .12, .042, false));
       i++;
     }
-    S.push({ els });
+    S.push({ els, item: it });
   }
   return S;
 }
@@ -788,7 +820,7 @@ function drawSlide(c, s, W, H){
   if(!s) return;
   for(const e of s.els){
     if(e.t === 'bg'){ ctx.fillStyle = '#' + e.color; ctx.fillRect(0, 0, W, H); }
-    else if(e.t === 'sbg') paintBg(ctx, W, H);
+    else if(e.t === 'sbg') paintBg(ctx, W, H, e.B);
     else if(e.t === 'rect'){ ctx.globalAlpha = e.alpha; ctx.fillStyle = '#' + e.color; ctx.fillRect(e.x * W, e.y * H, e.w * W, e.h * H); ctx.globalAlpha = 1; }
     else if(e.t === 'img'){ const r = imgRects(e, W, H); if(e.blur){ ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(blurCanvas(e, W, H), r.dx, r.dy, r.dw, r.dh); } else ctx.drawImage(e.item.img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh); }
     else drawText(ctx, e, W, H);
@@ -822,6 +854,7 @@ function renderGrid(){
     cap.oninput = () => { it.caption = cap.value; refresh(); };
     d.append(im, n, x);
     if(it.sample){ const s = document.createElement('span'); s.className = 'demo'; s.textContent = 'דוגמה'; d.appendChild(s); }
+    if(it.bgo){ const s = document.createElement('span'); s.className = 'own'; s.textContent = 'רקע משלו'; d.appendChild(s); }
     d.append(cap, row); g.appendChild(d);
   });
 }
@@ -893,17 +926,50 @@ $('#bgColors').addEventListener('click', () => chipSets.forEach(f => f())); $('#
 $('#bgPick').addEventListener('input', e => { st.bgColor = e.target.value; chipSets.forEach(f => f()); refresh(); });
 $('#bgs').addEventListener('click', e => { const b = e.target.closest('.chip'); if(b && b.dataset.v === 'img' && !bgPhoto) $('#bgFile').click(); });
 $('#bgPickImg').onclick = () => $('#bgFile').click();
-async function setBgPhoto(blob){
-  if(bgPhoto) URL.revokeObjectURL(bgPhoto.url);
-  if(!blob){ bgPhoto = null; return; }
-  const url = URL.createObjectURL(blob), img = new Image(); img.src = url; await img.decode();
-  const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8);
-  const d = x.getImageData(0, 0, 8, 8).data; let L = 0; for(let i = 0; i < d.length; i += 4) L += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
-  bgPhoto = { blob, img, url, dark: L / 64 / 255 < .55, id: 'b' + Date.now() };
-}
+async function setBgPhoto(blob){ if(bgPhoto) URL.revokeObjectURL(bgPhoto.url); bgPhoto = blob ? await loadPhoto(blob) : null; }
 $('#bgFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   try { busy('טוען את תמונת הרקע'); const r = await imageFile(f, { max: 2400, mime: 'image/jpeg', q: .9 }); await setBgPhoto(r.blob); st.bg = 'img'; chipSets.forEach(fn => fn()); refresh(); }
   catch(err){ toast('לא הצלחתי לקרוא את התמונה. נסו תמונה אחרת.'); } finally { idle(); } };
+/* ---------- רקע לשקף מסוים ---------- */
+function sbItem(){ const sl = slides[cur]; return sl && sl.item; }
+function sbBuild(){
+  for(const [v, n] of COLORS){ const b = document.createElement('button'); b.className = 'chip sw'; b.dataset.k = 'bgColor'; b.dataset.v = v; b.style.setProperty('--sw', v); b.setAttribute('aria-label', n); $('#sbColors').appendChild(b); }
+  for(const [k2, [n, cs]] of Object.entries(GRADS)){ const b = document.createElement('button'); b.className = 'chip sw'; b.dataset.k = 'bgColor'; b.dataset.v = 'g:' + k2; b.style.setProperty('--sw', `linear-gradient(135deg,${cs.join(',')})`); b.setAttribute('aria-label', n); $('#sbGrads').appendChild(b); }
+  for(const [k2, n] of Object.entries(TEXS)){ const b = document.createElement('button'); b.className = 'chip tx'; b.dataset.k = 'bgTex'; b.dataset.v = k2; const c = document.createElement('canvas'); c.width = 120; c.height = 80; b.append(c, n); $('#sbTexs').appendChild(b); }
+  for(const [k2, p] of Object.entries(PALS)){ const b = document.createElement('button'); b.className = 'chip'; b.dataset.k = 'bgPal'; b.dataset.v = k2; const i = document.createElement('i'); i.style.background = p.base; i.style.setProperty('--sw', p.acc); b.append(i, p.n); $('#sbPals').appendChild(b); }
+}
+sbBuild();
+function sbSync(){
+  const it = sbItem(), o = it && it.bgo, mode = o ? o.bg : 'same', B = o || GB();
+  const idx = it ? items.indexOf(it) + 1 : 0;
+  $('#sbT').textContent = it ? `רקע לשקף ${cur + 1}` : 'רקע לשקף הזה';
+  $('#sbHint').textContent = !it ? 'בשקף הפתיחה הרקע הוא של כל המצגת. עברו לשקף אחר כדי לבחור לו רקע משלו.' : o ? `לשקף הזה יש רקע משלו (נשמר על תמונה ${idx}).` : 'השקף הזה משתמש ברקע של כל המצגת.';
+  for(const b of $('#sbMode').children){ b.setAttribute('aria-pressed', b.dataset.v === mode); b.disabled = !it; }
+  $('#sbColor').hidden = mode !== 'color'; $('#sbTex').hidden = mode !== 'tex'; $('#sbImg').hidden = mode !== 'img'; $('#sbAll').hidden = !o;
+  for(const b of $('#sb').querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', !!o && o[b.dataset.k] === b.dataset.v);
+  if(mode === 'tex') for(const b of $('#sbTexs').children){ const c = b.querySelector('canvas'); drawTex(c.getContext('2d'), c.width, c.height, b.dataset.v, PALS[B.bgPal] || PALS.navy); }
+  const t = $('#sbThumb'); if(o && o.photo){ t.src = o.photo.url; t.hidden = false; $('#sbPickImg').textContent = 'החלפת התמונה'; } else { t.hidden = true; $('#sbPickImg').textContent = 'בחירת תמונה מהגלריה'; }
+}
+function sbSet(patch){ const it = sbItem(); if(!it) return; const base = it.bgo || { ...GB() };
+  it.bgo = Object.assign({ bg: base.bg, bgColor: base.bgColor, bgTex: base.bgTex, bgPal: base.bgPal, photo: base.photo }, patch);
+  renderGrid(); refresh(); setTimeout(sbSync, 90); }
+$('#sbMode').onclick = e => { const b = e.target.closest('.chip'); if(!b) return; const it = sbItem(); if(!it) return; const v = b.dataset.v;
+  if(v === 'same'){ it.bgo = null; renderGrid(); refresh(); setTimeout(sbSync, 90); return; }
+  if(v === 'img' && !(it.bgo && it.bgo.photo)){ sbSet({ bg: 'img' }); $('#sbFile').click(); return; }
+  sbSet({ bg: v }); };
+$('#sb').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(b) sbSet({ [b.dataset.k]: b.dataset.v }); });
+$('#sbPick').addEventListener('input', e => sbSet({ bgColor: e.target.value }));
+$('#sbPickImg').onclick = () => $('#sbFile').click();
+$('#sbFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try { busy('טוען את תמונת הרקע'); const r = await imageFile(f, { max: 2400, mime: 'image/jpeg', q: .9 }); sbSet({ bg: 'img', photo: await loadPhoto(r.blob) }); }
+  catch(err){ toast('לא הצלחתי לקרוא את התמונה. נסו תמונה אחרת.'); } finally { idle(); } };
+$('#sbAll').onclick = async () => { const it = sbItem(); if(!it || !it.bgo) return; const o = it.bgo;
+  if(!await ask('להחיל את הרקע הזה על כל המצגת? רקעים שבחרתם לשקפים אחרים יימחקו.', 'כן, להחיל', 'ביטול')) return;
+  Object.assign(st, { bg: o.bg, bgColor: o.bgColor, bgTex: o.bgTex, bgPal: o.bgPal }); bgPhoto = o.photo || null;
+  items.forEach(i => i.bgo = null); chipSets.forEach(f => f()); renderGrid(); refresh(); setTimeout(sbSync, 90); toast('הרקע הוחל על כל המצגת.'); };
+const sbShow = v => { $('#sb').style.display = v ? 'block' : 'none'; document.body.classList.toggle('sbopen', v); if(v) sbSync(); };
+$('#sbOpen').onclick = () => sbShow(true); $('#sbX').onclick = () => sbShow(false);
+$('#pPrev').addEventListener('click', () => setTimeout(sbSync, 90)); $('#pNext').addEventListener('click', () => setTimeout(sbSync, 90));
 chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio'); chips($('#autos'), 'auto'); chips($('#transs'), 'trans'); chips($('#pers'), 'per');
 chips($('#layouts'), 'layout', () => $('#layoutHint').textContent = LAYOUT_HINT[st.layout]);
 function applyBulk(){
@@ -928,14 +994,14 @@ async function exportPptx(){
     busy('טוען את מנוע ה-PowerPoint'); await lib('jszip'); await lib('pptx');
     const R = ratioNum(), Wi = R >= 1 ? 7.5 * R : 7.5, Hi = Wi / R, PW = Math.round(Wi * 144), PH = Math.round(Hi * 144);
     const p = new PptxGenJS(); p.defineLayout({ name: 'DECK', width: Wi, height: Hi }); p.layout = 'DECK'; p.rtlMode = true; p.title = deckName();
-    const c = document.createElement('canvas'); let sbgData = null;
+    const c = document.createElement('canvas'), sbgData = new Map();
     for(let i = 0; i < S.length; i++){
       busy(`בונה שקף ${i + 1} מתוך ${S.length}`); await tick();
       const sl = p.addSlide();
       for(const e of S[i].els){
         if(e.t === 'bg') sl.background = { color: e.color };
-        else if(e.t === 'sbg'){ if(!sbgData){ const b = document.createElement('canvas'); b.width = PW; b.height = PH; paintBg(b.getContext('2d'), PW, PH); sbgData = b.toDataURL('image/jpeg', .9); }
-          sl.addImage({ data: sbgData, x: 0, y: 0, w: Wi, h: Hi }); }
+        else if(e.t === 'sbg'){ const kk = bgKey(e.B); if(!sbgData.has(kk)){ const b = document.createElement('canvas'); b.width = PW; b.height = PH; paintBg(b.getContext('2d'), PW, PH, e.B); sbgData.set(kk, b.toDataURL('image/jpeg', .9)); }
+          sl.addImage({ data: sbgData.get(kk), x: 0, y: 0, w: Wi, h: Hi }); }
         else if(e.t === 'rect') sl.addShape('rect', { x: e.x * Wi, y: e.y * Hi, w: e.w * Wi, h: e.h * Hi, fill: { color: e.color, transparency: Math.round((1 - e.alpha) * 100) }, line: { color: e.color, width: 0, transparency: 100 } });
         else if(e.t === 'img'){
           const r = imgRects(e, PW, PH), k = Math.min(1, r.sw / r.dw);
@@ -1170,7 +1236,8 @@ async function dbTx(mode, fn){ const db = await DB; if(!db) throw new Error('nod
     tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); }
 let projId = null, lastSig = '';
 const realItems = () => items.filter(i => !i.sample);
-const sig = () => JSON.stringify([st, bgPhoto && bgPhoto.id, $('#title').value, $('#sub').value, realItems().map(i => [i.id, i.caption])]);
+const bgoSig = o => o ? [o.bg, o.bgColor, o.bgTex, o.bgPal, o.photo && o.photo.id] : 0;
+const sig = () => JSON.stringify([st, bgPhoto && bgPhoto.id, $('#title').value, $('#sub').value, realItems().map(i => [i.id, i.caption, bgoSig(i.bgo)])]);
 const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
 async function saveProj(silent){
   const real = realItems();
@@ -1180,7 +1247,7 @@ async function saveProj(silent){
   const c = document.createElement('canvas'); c.width = 160; c.height = 120;
   const f = real[0], k = Math.max(160 / f.w, 120 / f.h); c.getContext('2d').drawImage(f.img, (160 - f.w * k) / 2, (120 - f.h * k) / 2, f.w * k, f.h * k);
   const meta = { id: projId, name: $('#title').value.trim() || 'בלי כותרת', updated: Date.now(), count: real.length, thumb: c.toDataURL('image/jpeg', .6) };
-  const data = { id: projId, st: { ...st }, title: $('#title').value, sub: $('#sub').value, items: real.map(i => ({ blob: i.blob, caption: i.caption })), bgBlob: bgPhoto ? bgPhoto.blob : null };
+  const data = { id: projId, st: { ...st }, title: $('#title').value, sub: $('#sub').value, items: real.map(i => ({ blob: i.blob, caption: i.caption, bgo: i.bgo ? { bg: i.bgo.bg, bgColor: i.bgo.bgColor, bgTex: i.bgo.bgTex, bgPal: i.bgo.bgPal, photoBlob: i.bgo.photo ? i.bgo.photo.blob : null } : null })), bgBlob: bgPhoto ? bgPhoto.blob : null };
   try { await dbTx('readwrite', (m, d) => { m.put(meta); d.put(data); }); lastSig = sg; lsSet('lastProj', projId);
     if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     renderProj(); if(!silent) toast('הפרויקט נשמר.'); }
@@ -1191,7 +1258,9 @@ async function openProj(id){
   try {
     const d = await dbTx('readonly', (m, dd) => dd.get(id)); if(!d){ lsSet('lastProj', null); return; }
     busy('פותח את הפרויקט'); clearDeck(); Object.assign(st, d.st); await setBgPhoto(d.bgBlob || null); $('#title').value = d.title; $('#sub').value = d.sub;
-    for(const it of d.items) items.push(await makeItem(it));
+    for(const it of d.items){ const m = await makeItem(it);
+      if(it.bgo){ const { photoBlob, ...o } = it.bgo; m.bgo = { ...o, photo: photoBlob ? await loadPhoto(photoBlob) : null }; }
+      items.push(m); }
     projId = id; lsSet('lastProj', id); chipSets.forEach(f => f()); renderGrid(); lastSig = sig(); refresh(); renderProj();
   } catch(e){ console.warn(e); toast('פתיחת הפרויקט נכשלה.'); } finally { idle(); }
 }

@@ -98,7 +98,8 @@ details.demo .in{display:flex;flex-direction:column;gap:12px;padding-bottom:14px
 @media (prefers-reduced-motion:reduce){#busy b{animation:none}}
 #player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
 #player .scr{flex:1;min-height:0;display:grid;place-items:center;position:relative}
-#player canvas{max-width:100%;max-height:100%;display:block}
+#player canvas{max-width:100%;max-height:100%;display:block;transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){#player canvas{transition:none}}
 #player .ctl{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px));color:#fff}
 #player .top{display:flex;justify-content:flex-start;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 6px}
 #player .top button{background:#fff;color:#111;border:0;border-radius:999px;min-height:46px;padding:8px 20px;font-weight:700;font-size:17px;cursor:pointer}
@@ -175,6 +176,12 @@ body.typing .bar{display:none}
             <button class="chip" data-v="framed">ממוסגר</button>
           </div>
           <p class="hint" id="layoutHint"></p>
+        </div>
+        <div><span class="lbl">מעבר אוטומטי בין שקפים</span>
+          <div class="chips" id="autos">
+            <button class="chip" data-v="0">כבוי</button><button class="chip" data-v="2">2 שניות</button><button class="chip" data-v="3">3 שניות</button><button class="chip" data-v="5">5 שניות</button><button class="chip" data-v="8">8 שניות</button><button class="chip" data-v="12">12 שניות</button><button class="chip" data-v="20">20 שניות</button>
+          </div>
+          <p class="hint">הזמן שכל שקף נשאר על המסך. פועל בהצגה כאן, וגם בקובץ ה-PowerPoint כשמפעילים בו הצגת שקופיות.</p>
         </div>
         <div><span class="lbl">יחס מסך</span>
           <div class="chips" id="ratios">
@@ -262,7 +269,7 @@ body.typing .bar{display:none}
   <div class="top"><button id="plClose">→ יציאה</button></div>
   <div class="scr" id="scr"><canvas id="pc"></canvas></div>
   <div class="ctl">
-    <button id="plPrev">הקודם</button><span id="plCount"></span><button id="plNext">הבא</button>
+    <button id="plPrev">הקודם</button><span id="plCount"></span><button id="plNext">הבא</button><button id="plPause" hidden>השהיה</button>
   </div>
 </div>
 <div id="busy"><div><b></b><span id="busyTx"></span></div></div>
@@ -272,7 +279,7 @@ body.typing .bar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.4.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.5.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -421,7 +428,7 @@ const FONTS = {
   amatic:    { name: 'כתב יד',  css: '"Gveret Levin"',     w: 400, face: 'Gveret Levin', scale: 1.15 }
 };
 const SZ = { s: .8, m: 1, l: 1.3, xl: 1.65 };
-const st = { theme: 'night', layout: 'auto', ratio: '16:9', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
+const st = { theme: 'night', layout: 'auto', ratio: '16:9', auto: '0', capFont: 'assistant', capSize: 'm', capPos: 'bottom', capStyle: 'dark' };
 let items = [], cur = 0, uid = 0;
 
 async function makeItem(p, sample){
@@ -624,7 +631,7 @@ function bringUp(){ const el = document.activeElement; if(!isField(el)) return;
 document.addEventListener('focusin', e => { if(isField(e.target)){ document.body.classList.add('typing'); setTimeout(bringUp, 150); setTimeout(bringUp, 500); } });
 document.addEventListener('focusout', () => document.body.classList.remove('typing'));
 if(window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(bringUp, 50));
-chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio');
+chips($('#themes'), 'theme'); chips($('#ratios'), 'ratio'); chips($('#autos'), 'auto');
 chips($('#layouts'), 'layout', () => $('#layoutHint').textContent = LAYOUT_HINT[st.layout]);
 function applyBulk(){
   const raw = $('#bulk').value.replace(/\r/g, '').trim();
@@ -668,7 +675,15 @@ async function exportPptx(){
       }
     }
     busy('אורז את הקובץ'); await tick();
-    const blob = await p.write({ outputType: 'blob' });
+    let blob = await p.write({ outputType: 'blob' });
+    if(+st.auto){   /* מוסיפים לכל שקף מעבר אוטומטי עם דהייה */
+      try { await lib('jszip'); const z = await JSZip.loadAsync(blob), tr = `<p:transition spd="med" advClick="1" advTm="${+st.auto * 1000}"><p:fade/></p:transition>`;
+        for(const n of Object.keys(z.files)) if(/^ppt\/slides\/slide\d+\.xml$/.test(n)){
+          const x = await z.file(n).async('string');
+          if(x.includes('</p:clrMapOvr>') && !x.includes('<p:transition')) z.file(n, x.replace('</p:clrMapOvr>', '</p:clrMapOvr>' + tr)); }
+        blob = await z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+      } catch(e){ console.warn('transition', e); }
+    }
     idle(); await saveFile(deckName() + '.pptx', blob);
   } catch(e){ console.error(e); toast(e.message && /רכיב/.test(e.message) ? e.message : 'יצירת המצגת נכשלה. נסו שוב או הפחיתו את מספר התמונות.', 7000); }
   finally { idle(); }
@@ -699,17 +714,26 @@ function plDraw(){
   const c = $('#pc'); drawSlide(c, slides[pi], Math.round(w * dpr), Math.round(h * dpr)); c.style.width = w + 'px'; c.style.height = h + 'px';
   $('#plCount').textContent = `${pi + 1} / ${slides.length}`;
 }
-function plGo(d){ pi = Math.max(0, Math.min(slides.length - 1, pi + d)); plDraw(); }
+let plT = null, plPaused = false;
+function plSched(){   /* מעבר אוטומטי: מתזמן את השקף הבא, ונעצר בשקף האחרון */
+  clearTimeout(plT); const sec = +st.auto, b = $('#plPause');
+  b.hidden = !sec; b.textContent = plPaused ? 'המשך' : 'השהיה';
+  if(!sec || plPaused || $('#player').style.display !== 'flex' || pi >= slides.length - 1) return;
+  plT = setTimeout(() => plGo(1), sec * 1000);
+}
+function plGo(d){ const n = Math.max(0, Math.min(slides.length - 1, pi + d)); if(n === pi){ plSched(); return; }
+  pi = n; const c = $('#pc'); c.style.opacity = 0; setTimeout(() => { plDraw(); c.style.opacity = 1; }, 160); plSched(); }
 /* חזרה אחורה: כפתור במסך וגם כפתור החזרה של הטלפון */
 const useHist = !window.claude;
 function pushNav(n){ if(useHist) try { history.pushState({ n }, ''); } catch(e){} }
 function goBack(){ if(useHist && history.state && history.state.n) history.back(); else backUI(); }
 function backUI(){ if($('#player').style.display === 'flex') plHide(); else if(tab !== 'deck') showTab('deck'); }
 addEventListener('popstate', backUI);
-function plHide(){ $('#player').style.display = 'none'; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function plHide(){ clearTimeout(plT); $('#player').style.display = 'none'; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 const plClose = goBack;
 $('#play').onclick = () => { slides = buildSlides(); if(!slides.length) return; pi = cur; const p = $('#player'); p.style.display = 'flex'; pushNav('player');
-  try { const q = p.requestFullscreen && p.requestFullscreen(); q && q.catch(() => {}); } catch(e){} setTimeout(plDraw, 50); };
+  try { const q = p.requestFullscreen && p.requestFullscreen(); q && q.catch(() => {}); } catch(e){} plPaused = false; setTimeout(() => { plDraw(); plSched(); }, 50); };
+$('#plPause').onclick = () => { plPaused = !plPaused; plSched(); };
 $('#plNext').onclick = () => plGo(1); $('#plPrev').onclick = () => plGo(-1); $('#plClose').onclick = plClose;
 let tx0 = null;
 $('#scr').addEventListener('pointerdown', e => tx0 = e.clientX);

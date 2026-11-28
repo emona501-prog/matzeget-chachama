@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>מצגת חכמה</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&family=Frank+Ruhl+Libre:wght@500&family=Rubik:wght@700&family=Varela+Round&family=Amatic+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -34,8 +38,7 @@ h1{font-size:26px}
 h2{font-size:19px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px 0 14px}
-header .mark{width:38px;height:30px;border-radius:7px;background:var(--accent);position:relative;flex:none}
-header .mark::after{content:"";position:absolute;inset:6px 6px 6px 18px;border-radius:3px;background:var(--warm)}
+header .logo{width:42px;height:42px;border-radius:10px;flex:none;display:block}
 .tabs{display:flex;gap:6px;margin-inline-start:auto;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
 .tabs button{border:0;background:transparent;padding:8px 16px;border-radius:999px;cursor:pointer;font-weight:600}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
@@ -98,7 +101,9 @@ header .mark::after{content:"";position:absolute;inset:6px 6px 6px 18px;border-r
 #player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
 #player .scr{flex:1;min-height:0;display:grid;place-items:center;position:relative}
 #player canvas{max-width:100%;max-height:100%;display:block}
-#player .ctl{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;color:#fff}
+#player .ctl{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px));color:#fff}
+#player .top{display:flex;justify-content:flex-start;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 6px}
+#player .top button{background:#fff;color:#111;border:0;border-radius:999px;min-height:46px;padding:8px 20px;font-weight:700;font-size:17px;cursor:pointer}
 #player .ctl button{background:#222;color:#fff;border:1px solid #444;border-radius:10px;min-height:44px;padding:8px 18px;font-weight:700;cursor:pointer}
 #player .ctl span{min-width:80px;text-align:center;font-variant-numeric:tabular-nums}
 footer{color:var(--muted);font-size:14px;text-align:center;padding:22px 0 8px}
@@ -112,7 +117,8 @@ body.typing .bar{display:none}
 <body>
 <div class="wrap">
   <header>
-    <span class="mark" aria-hidden="true"></span>
+    <button class="btn small" id="back" hidden aria-label="חזרה">→ חזרה</button>
+    <img class="logo" src="icon-192.png" alt="" width="42" height="42" onerror="this.remove()">
     <h1>מצגת חכמה</h1>
     <div class="tabs" role="tablist">
       <button id="tabDeck" role="tab" aria-selected="true">מצגת</button>
@@ -247,9 +253,10 @@ body.typing .bar{display:none}
 </div></div>
 
 <div id="player" role="dialog" aria-label="הצגת המצגת">
+  <div class="top"><button id="plClose">→ יציאה</button></div>
   <div class="scr" id="scr"><canvas id="pc"></canvas></div>
   <div class="ctl">
-    <button id="plPrev">הקודם</button><span id="plCount"></span><button id="plNext">הבא</button><button id="plClose">סגירה</button>
+    <button id="plPrev">הקודם</button><span id="plCount"></span><button id="plNext">הבא</button>
   </div>
 </div>
 <div id="busy"><div><b></b><span id="busyTx"></span></div></div>
@@ -259,7 +266,7 @@ body.typing .bar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.2.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
+const APP_VERSION = '1.3.0';   /* מעלים את המספר בכל שינוי, וכך כל המכשירים מתעדכנים לבד */
 const $ = s => document.querySelector(s);
 const LIBS = window.__LIBS || {
   pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js',
@@ -681,8 +688,15 @@ function plDraw(){
   $('#plCount').textContent = `${pi + 1} / ${slides.length}`;
 }
 function plGo(d){ pi = Math.max(0, Math.min(slides.length - 1, pi + d)); plDraw(); }
-function plClose(){ $('#player').style.display = 'none'; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
-$('#play').onclick = () => { slides = buildSlides(); if(!slides.length) return; pi = cur; const p = $('#player'); p.style.display = 'flex';
+/* חזרה אחורה: כפתור במסך וגם כפתור החזרה של הטלפון */
+const useHist = !window.claude;
+function pushNav(n){ if(useHist) try { history.pushState({ n }, ''); } catch(e){} }
+function goBack(){ if(useHist && history.state && history.state.n) history.back(); else backUI(); }
+function backUI(){ if($('#player').style.display === 'flex') plHide(); else if(tab !== 'deck') showTab('deck'); }
+addEventListener('popstate', backUI);
+function plHide(){ $('#player').style.display = 'none'; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+const plClose = goBack;
+$('#play').onclick = () => { slides = buildSlides(); if(!slides.length) return; pi = cur; const p = $('#player'); p.style.display = 'flex'; pushNav('player');
   try { const q = p.requestFullscreen && p.requestFullscreen(); q && q.catch(() => {}); } catch(e){} setTimeout(plDraw, 50); };
 $('#plNext').onclick = () => plGo(1); $('#plPrev').onclick = () => plGo(-1); $('#plClose').onclick = plClose;
 let tx0 = null;
@@ -764,9 +778,11 @@ $('#convGo').onclick = async () => {
 
 /* ---------- לשוניות, בחירה, גרירה והדבקה ---------- */
 let tab = 'deck';
-function showTab(t){ tab = t; $('#deck').hidden = t !== 'deck'; $('#conv').hidden = t !== 'conv'; $('#bar').hidden = t !== 'deck';
+function showTab(t){ tab = t; $('#back').hidden = t === 'deck'; $('#deck').hidden = t !== 'deck'; $('#conv').hidden = t !== 'conv'; $('#bar').hidden = t !== 'deck';
   $('#tabDeck').setAttribute('aria-selected', t === 'deck'); $('#tabConv').setAttribute('aria-selected', t === 'conv'); }
-$('#tabDeck').onclick = () => showTab('deck'); $('#tabConv').onclick = () => showTab('conv');
+$('#tabDeck').onclick = () => { if(tab !== 'deck') goBack(); };
+$('#tabConv').onclick = () => { if(tab !== 'conv'){ showTab('conv'); pushNav('conv'); } };
+$('#back').onclick = goBack;
 const take = async files => { files = [...files]; if(!files.length) return;
   if(tab !== 'deck'){ addConv(files); return; }
   const txt = files.filter(isTxt), rest = files.filter(f => !isTxt(f));
